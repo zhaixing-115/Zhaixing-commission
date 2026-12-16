@@ -2,24 +2,37 @@
 <html lang="zh-Hant">
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="description" content="個人繪畫委託與訂單管理平台">
-  <title>Commission Studio｜繪畫委託</title>
+  <meta name="description" content="The Green Gazette — 個人繪畫委託與藝術刊物。">
+  <meta name="theme-color" content="#173d32">
+  <title>The Green Gazette｜Art & Commission Journal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600;700&family=DM+Sans:wght@400;500;600;700&family=Libre+Baskerville:wght@400;700&family=Noto+Serif+TC:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
+<div class="publication-strip"><span>AN INDEPENDENT ART & ILLUSTRATION JOURNAL</span><span>EST. 2026</span><span>VOL. 01 · NO. 001</span></div>
 <header class="topbar">
-  <a class="brand" href="#home">✦ <span id="brand-name">COMMISSION STUDIO</span></a>
-  <nav><a href="#prices">價目表</a><a href="#rules">委託規則</a><a href="#updates">公告</a><a href="#schedule">日程</a><a href="#apply">填寫委託單</a><button id="account-btn" class="text-button">登入／會員中心</button></nav>
+  <a class="brand" href="#home"><span class="brand-mark">✳</span><span id="brand-name">THE GREEN GAZETTE</span></a>
+  <nav aria-label="主要導覽"><a href="#prices">價目表</a><a href="#rules">委託規則</a><a href="#updates">最新消息</a><a href="#schedule">日程</a><a href="#apply">委託申請</a><button id="account-btn" class="text-button">會員中心 ↗</button></nav>
 </header>
-<main>
-  <section class="hero" id="home"><p class="eyebrow">ILLUSTRATION COMMISSION</p><h1 id="hero-title">把你的想像，<br><em>交給我來描繪。</em></h1><p id="hero-intro">個人繪畫委託資訊與訂單服務平台。</p><div class="hero-actions"><a class="button" href="#apply">開始委託</a><span id="commission-status" class="status-pill">委託狀態載入中</span></div></section>
-  <section class="section" id="prices"><div class="section-title"><p class="eyebrow">01 / PRICE MENU</p><h2>委託價目表</h2></div><div id="price-list" class="cards"></div></section>
-  <section class="section tint" id="rules"><div class="section-title"><p class="eyebrow">02 / GUIDELINES</p><h2>委託規則</h2></div><div id="rule-list" class="rule-list"></div></section>
-  <section class="section" id="updates"><div class="section-title"><p class="eyebrow">03 / NEWS</p><h2>委託公告</h2></div><div id="news-list" class="news-list"></div></section>
-  <section class="section tint" id="schedule"><div class="section-title"><p class="eyebrow">04 / SCHEDULE</p><h2>委託日程</h2></div><div id="schedule-list" class="news-list"></div></section>
-  <section class="section" id="apply"><div class="section-title"><p class="eyebrow">05 / APPLICATION</p><h2>填寫委託單</h2><p>請先登入／註冊會員，再提交委託申請。</p></div>
-    <div class="notice">為了讓你之後能安全查詢自己的訂單，委託申請需要使用電子郵件登入。送出申請不代表委託成立。</div>
+<main class="newspaper-shell">
+  <div class="issue-line"><span>THE ARTIST'S JOURNAL</span><span id="issue-date">DECEMBER 2026</span><span>TAIWAN · ONLINE EDITION</span></div>
+  <section class="hero" id="home">
+    <div class="hero-kicker"><span class="eyebrow">ILLUSTRATION · COMMISSION · CREATIVE JOURNAL</span><span class="hero-edition">THE FIRST EDITION</span></div>
+    <div class="hero-grid">
+      <div class="hero-copy"><p class="hero-overline">A NOTE FROM THE STUDIO</p><h1 id="hero-title">把你的想像，<br><em>交給我來描繪。</em></h1><p id="hero-intro">一份關於插畫、委託與創作日常的私人藝術刊物。</p><div class="hero-actions"><a class="button" href="#apply">提出委託 <span>→</span></a><span id="commission-status" class="status-pill">委託狀態載入中</span></div></div>
+      <aside class="hero-aside"><div class="aside-rule"></div><p class="aside-label">IN THIS ISSUE</p><ol><li><span>01</span> COMMISSION MENU</li><li><span>02</span> STUDIO GUIDELINES</li><li><span>03</span> LATEST DISPATCH</li><li><span>04</span> THE WORKING CALENDAR</li></ol><div class="aside-note">“Every illustration begins with a story.”</div></aside>
+    </div>
+    <div class="hero-bottomline"><span>ART IS A FORM OF STORYTELLING.</span><span>SCROLL TO EXPLORE ↓</span></div>
+  </section>
+  <section class="section" id="prices"><div class="section-heading"><div><p class="eyebrow">01 / THE CLASSIFIEDS</p><h2>委託價目表</h2><p class="section-deck">A guide to available commissions and services.</p></div><span class="page-number">PAGE 01</span></div><div id="price-list" class="cards"></div></section>
+  <section class="section paper-alt" id="rules"><div class="section-heading"><div><p class="eyebrow">02 / HOUSE GUIDELINES</p><h2>委託規則</h2><p class="section-deck">Please read before placing an order.</p></div><span class="page-number">PAGE 02</span></div><div id="rule-list" class="rule-list"></div></section>
+  <section class="section" id="updates"><div class="section-heading"><div><p class="eyebrow">03 / THE LATEST DISPATCH</p><h2>委託公告</h2><p class="section-deck">Notes, notices and dispatches from the studio.</p></div><span class="page-number">PAGE 03</span></div><div id="news-list" class="news-list"></div></section>
+  <section class="section paper-alt" id="schedule"><div class="section-heading"><div><p class="eyebrow">04 / THE EDITORIAL CALENDAR</p><h2>委託日程</h2><p class="section-deck">A brief overview of the studio's schedule.</p></div><span class="page-number">PAGE 04</span></div><div id="schedule-list" class="news-list"></div></section>
+  <section class="section" id="apply"><div class="section-heading"><div><p class="eyebrow">05 / PRIVATE CORRESPONDENCE</p><h2>填寫委託單</h2><p class="section-deck">Start a conversation about your next illustration.</p></div><span class="page-number">PAGE 05</span></div>
+    <div class="notice"><strong>BEFORE YOU WRITE</strong><span>請先登入／註冊會員，再提交委託申請。送出申請不代表委託成立。</span></div>
     <form id="order-form" class="panel form-grid">
       <label>委託人稱呼 *<input name="client_name" required maxlength="80"></label>
       <label>聯絡 Email<input id="order-email" name="email_display" disabled></label>
@@ -34,22 +47,16 @@
       <label>加購需求<input name="extras" placeholder="例如複雜背景、差分、額外角色"></label>
       <label>其他補充<textarea name="notes" rows="2"></textarea></label>
       <label class="wide check"><input type="checkbox" name="agree" required> 我已閱讀並同意委託規則，並了解送出申請不代表委託成立。</label>
-      <div class="wide"><button class="button" type="submit">送出委託申請</button><p id="order-message" class="message"></p></div>
+      <div class="wide"><button class="button" type="submit">送出委託申請 <span>→</span></button><p id="order-message" class="message"></p></div>
     </form>
   </section>
-  <section class="section tint" id="account"><div class="section-title"><p class="eyebrow">06 / MY ACCOUNT</p><h2>會員中心</h2><p>登入後可查看自己的委託與進度。</p></div>
-    <div id="auth-panel" class="panel">
-      <form id="login-form" class="login-row"><label>電子郵件<input type="email" id="login-email" required placeholder="you@example.com"></label><button class="button" type="submit">寄送登入連結</button></form>
-      <p id="auth-message" class="message">我們會寄送一次性登入連結到你的信箱，不需要設定密碼。</p>
-    </div>
+  <section class="section paper-alt" id="account"><div class="section-heading"><div><p class="eyebrow">06 / THE READER'S ACCOUNT</p><h2>會員中心</h2><p class="section-deck">Your personal record of commissions and correspondence.</p></div><span class="page-number">PRIVATE</span></div>
+    <div id="auth-panel" class="panel"><form id="login-form" class="login-row"><label>電子郵件<input type="email" id="login-email" required placeholder="you@example.com"></label><button class="button" type="submit">寄送登入連結</button></form><p id="auth-message" class="message">我們會寄送一次性登入連結到你的信箱，不需要設定密碼。</p></div>
     <div id="member-panel" class="panel hidden"><div class="member-head"><div><strong id="member-email"></strong><p>你的委託紀錄</p></div><button id="logout-btn" class="outline-button">登出</button></div><div id="my-orders"></div></div>
   </section>
-  <section class="section admin-section hidden" id="admin"><div class="section-title"><p class="eyebrow">PRIVATE WORKSPACE</p><h2>繪師管理後台</h2><p>僅管理員帳號可使用。</p></div>
-    <div class="admin-tabs"><button data-tab="orders" class="active">訂單管理</button><button data-tab="prices">價目管理</button><button data-tab="rules">規則管理</button><button data-tab="news">公告管理</button><button data-tab="schedule">日程管理</button><button data-tab="settings">網站設定</button></div>
-    <div id="admin-content" class="panel"></div>
-  </section>
+  <section class="section admin-section hidden" id="admin"><div class="section-heading"><div><p class="eyebrow">PRIVATE EDITORIAL OFFICE</p><h2>繪師管理後台</h2><p class="section-deck">僅管理員帳號可使用。</p></div><span class="page-number">ADMIN</span></div><div class="admin-tabs"><button data-tab="orders" class="active">訂單管理</button><button data-tab="prices">價目管理</button><button data-tab="rules">規則管理</button><button data-tab="news">公告管理</button><button data-tab="schedule">日程管理</button><button data-tab="settings">網站設定</button></div><div id="admin-content" class="panel"></div></section>
 </main>
-<footer><span id="footer-name">COMMISSION STUDIO</span><span>© <span id="year"></span> All rights reserved.</span></footer>
+<footer><span id="footer-name">THE GREEN GAZETTE</span><span>AN INDEPENDENT ART JOURNAL · © <span id="year"></span></span><span>MADE WITH CARE, IN TAIWAN.</span></footer>
 <div id="auth-modal" class="modal hidden"><div class="modal-card"><button class="modal-close" id="modal-close">×</button><p class="eyebrow">MEMBER LOGIN</p><h2>登入會員中心</h2><p>輸入 Email，我們會寄送安全登入連結。</p><form id="modal-login-form"><input id="modal-email" type="email" required placeholder="you@example.com"><button class="button" type="submit">寄送登入連結</button></form><p id="modal-message" class="message"></p></div></div>
 <script src="config.js"></script><script src="app.js"></script>
 </body></html>
