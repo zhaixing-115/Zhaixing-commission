@@ -1,66 +1,30 @@
 <!doctype html>
-<html lang="zh-Hant">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="個人繪畫委託資訊與委託申請網站">
-  <title>繪畫委託｜Commission</title>
-  <link rel="stylesheet" href="style.css">
-</head>
-<body>
-  <header class="site-header">
-    <a class="brand" href="#home"><span class="brand-mark">✦</span><span id="artist-name">ARTIST NAME</span></a>
-    <button class="menu-toggle" id="menu-toggle" aria-label="開啟導覽">☰</button>
-    <nav id="nav">
-      <a href="#pricing">價目表</a><a href="#rules">委託規則</a><a href="#news">委託公告</a>
-      <a href="#schedule">委託日程</a><a class="nav-cta" href="#contact">委託聯絡</a>
-    </nav>
-  </header>
-
-  <main id="home">
-    <section class="hero">
-      <div class="hero-copy">
-        <p class="eyebrow" id="hero-eyebrow">ILLUSTRATION COMMISSION</p>
-        <h1 id="hero-title">把你的想像，<br><em>交給我來描繪。</em></h1>
-        <p id="hero-description" class="hero-description"></p>
-        <div class="hero-actions"><a class="button primary" href="#pricing">查看委託項目</a><a class="button secondary" href="#contact">聯絡委託</a></div>
-      </div>
-      <div class="hero-art"><div class="art-orbit orbit-one"></div><div class="art-orbit orbit-two"></div><div class="art-card"><span>✦</span><small>OPEN FOR<br>COMMISSION</small></div></div>
-    </section>
-
-    <section class="status-strip">
-      <div><span class="status-dot"></span><span>目前委託狀態</span><strong id="open-status">確認中</strong></div>
-      <p id="status-note"></p>
-    </section>
-
-    <section class="section" id="pricing">
-      <div class="section-heading"><p class="eyebrow">01 / PRICE MENU</p><h2>委託價目表</h2><p>以下為基本價格，複雜設定與特殊需求可能另行報價。</p></div>
-      <div class="price-grid" id="price-list"></div>
-    </section>
-
-    <section class="section rules-section" id="rules">
-      <div class="section-heading"><p class="eyebrow">02 / GUIDELINES</p><h2>委託規則</h2><p>送出委託前，請先閱讀以下事項。</p></div>
-      <div class="rules-list" id="rules-list"></div>
-    </section>
-
-    <section class="section news-section" id="news">
-      <div class="section-heading"><p class="eyebrow">03 / LATEST UPDATE</p><h2>委託公告</h2><p>最新消息、加開名額與暫停委託通知。</p></div>
-      <div class="news-list" id="news-list"></div>
-    </section>
-
-    <section class="section" id="schedule">
-      <div class="section-heading"><p class="eyebrow">04 / SCHEDULE</p><h2>委託日程</h2><p>日程可能依實際繪製進度調整，請以最新公告為準。</p></div>
-      <div class="schedule-wrap"><div class="schedule-list" id="schedule-list"></div><aside class="schedule-note"><span class="note-icon">✧</span><h3>進度提醒</h3><p id="schedule-note"></p></aside></div>
-    </section>
-
-    <section class="contact-section" id="contact">
-      <p class="eyebrow">05 / CONTACT</p><h2>準備好開始委託了嗎？</h2><p id="contact-description"></p>
-      <a class="button light" id="contact-button" href="#" target="_blank" rel="noopener">前往委託表單 ↗</a>
-      <p class="contact-alt" id="contact-alt"></p>
-    </section>
-  </main>
-
-  <footer><span id="footer-name">ARTIST NAME</span><span>© <span id="year"></span> All rights reserved.</span><a href="#home">BACK TO TOP ↑</a></footer>
-  <script src="data.js"></script><script src="script.js"></script>
-</body>
-</html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>繪畫委託 Commission</title><link rel="stylesheet" href="style.css"></head>
+<body><header><a href="#">✦ ARTIST NAME</a><nav><a href="#pricing">價目表</a><a href="#rules">委託規則</a><a href="#news">公告</a><a href="#schedule">日程</a><a href="#order">填寫委託單</a></nav></header>
+<main><section class="hero"><p>ILLUSTRATION COMMISSION</p><h1>把你的想像，<br>交給我來描繪。</h1><p>個人繪畫委託資訊與申請網站</p><a class="btn" href="#order">填寫委託單</a></section>
+<section id="pricing"><h2>委託價目表</h2><div class="cards"><article><h3>頭像／胸像</h3><strong>NT$ 800 起</strong></article><article><h3>半身插圖</h3><strong>NT$ 1,400 起</strong></article><article><h3>全身插圖</h3><strong>NT$ 2,000 起</strong></article></div></section>
+<section id="rules"><h2>委託規則</h2><p>請在正式委託前確認報價、付款方式、修改範圍、使用權利與交稿時間。商業用途請事先告知。</p></section>
+<section id="news"><h2>委託公告</h2><p>請於此更新最新委託消息。</p></section><section id="schedule"><h2>委託日程</h2><p>請於此更新目前排程與預計交稿時間。</p></section>
+<section id="order"><h2>委託申請單</h2><p class="intro">請完整填寫資料。送出申請不代表委託成立，需等待繪師確認。</p>
+<form id="order-form">
+<h3>01／聯絡資料</h3><div class="grid">
+<label>委託人稱呼 *<input name="委託人稱呼" required maxlength="80"></label>
+<label>電子郵件 *<input name="email" type="email" required></label>
+<label>社群帳號／其他聯絡方式<input name="社群帳號" placeholder="例如 X、Instagram、Discord"></label>
+<label>偏好聯絡方式<select name="偏好聯絡方式"><option>Email</option><option>X（Twitter）</option><option>Instagram</option><option>Discord</option><option>其他</option></select></label></div>
+<h3>02／委託項目</h3><div class="grid">
+<label>委託類型 *<select name="委託類型" required><option value="">請選擇</option><option>頭像／胸像</option><option>半身插圖</option><option>全身插圖</option><option>角色立繪</option><option>其他</option></select></label>
+<label>角色數量<select name="角色數量"><option>單人</option><option>雙人</option><option>三人以上</option></select></label>
+<label>角色名稱<input name="角色名稱"></label>
+<label>委託用途 *<select name="委託用途" required><option value="">請選擇</option><option>個人收藏</option><option>社群／非商業公開</option><option>商業用途</option></select></label></div>
+<label>角色設定／參考圖片連結 *<textarea name="參考圖片連結" required rows="3" placeholder="請貼上可檢視的雲端連結"></textarea></label>
+<h3>03／委託需求</h3><label>詳細需求說明 *<textarea name="詳細需求" required rows="5" placeholder="姿勢、表情、服裝、構圖、背景、色調等"></textarea></label>
+<div class="grid"><label>預算範圍<select name="預算"><option>尚未決定／請協助報價</option><option>NT$ 1,000 以下</option><option>NT$ 1,000–2,000</option><option>NT$ 2,000–3,000</option><option>NT$ 3,000–5,000</option><option>NT$ 5,000 以上</option></select></label>
+<label>希望完成日期<input name="希望完成日期" type="date"></label>
+<label>加購需求<select name="加購需求"><option>無</option><option>複雜背景</option><option>額外角色</option><option>表情／服裝差分</option><option>其他</option></select></label>
+<label>急件需求<select name="急件需求"><option>沒有</option><option>有，希望討論</option></select></label></div>
+<label>其他補充<textarea name="其他補充" rows="3"></textarea></label>
+<label class="agree"><input type="checkbox" name="同意委託規則" value="已同意" required> 我已閱讀並同意委託規則，並了解送出申請不代表委託成立。 *</label>
+<p class="privacy">請勿填寫密碼、身分證字號、住址等敏感資訊。</p>
+<button class="btn" id="submit" type="submit">送出委託申請 ↗</button><p id="feedback" role="status"></p></form></section>
+</main><footer>© <span id="year"></span> ARTIST NAME</footer><script src="data.js"></script><script src="script.js"></script></body></html>
