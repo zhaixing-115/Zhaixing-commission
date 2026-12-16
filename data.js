@@ -4,7 +4,7 @@
   價格請直接填數字或文字，例如「NT$ 1,200 起」。
 */
 const SITE_DATA = {
-  artistName: "YOUR ART NAME",
+  artistName: "Zhai Xing",
   heroEyebrow: "ILLUSTRATION COMMISSION",
   heroTitle: "把你的想像，<br><em>交給我來描繪。</em>",
   heroDescription: "歡迎來到我的委託資訊站。這裡整理了委託項目、注意事項與目前排程，期待和你的角色相遇。",
