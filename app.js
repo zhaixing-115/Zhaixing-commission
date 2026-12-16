@@ -11,18 +11,30 @@ function msg(id, text, kind="") { const el=$(id); if(el){el.textContent=text;el.
 function dateText(v) { return v ? new Date(v+"T00:00:00").toLocaleDateString("zh-TW") : "未設定"; }
 
 async function loadPublic() {
+  // 委託規則由 GitHub 專案根目錄的 rules.json 管理；其餘動態資料仍由 Supabase 提供。
+  let rules = [];
+  try {
+    const response = await fetch("./rules.json", { cache: "no-cache" });
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const ruleData = await response.json();
+    if (!Array.isArray(ruleData)) throw new Error("rules.json 必須是 JSON 陣列");
+    rules = ruleData;
+    $("rule-list").innerHTML = rules.map((x,i)=>`<article class="rule"><b>${String(i+1).padStart(2,"0")}</b><div><h3>${esc(x.title||"")}</h3><p>${esc(x.body||"")}</p></div></article>`).join("") || '<div class="empty">目前尚無公開規則。</div>';
+  } catch (error) {
+    console.error("讀取 rules.json 失敗：", error);
+    $("rule-list").innerHTML = '<div class="empty">無法讀取委託規則，請確認 rules.json 已上傳至 GitHub 專案根目錄，且 JSON 格式正確。</div>';
+  }
+
   if (!db) {
     $("price-list").innerHTML = '<div class="empty">完成 Supabase 設定後，價目表會從資料庫載入。</div>';
-    $("rule-list").innerHTML = '<div class="empty">尚未連接資料庫。</div>';
     $("news-list").innerHTML = '<div class="empty">尚未連接資料庫。</div>';
     $("schedule-list").innerHTML = '<div class="empty">尚未連接資料庫。</div>';
     $("commission-status").textContent = "尚未設定";
     return;
   }
-  const [settings, prices, rules, news, schedules] = await Promise.all([
+  const [settings, prices, news, schedules] = await Promise.all([
     db.from("site_settings").select("*").eq("id",1).maybeSingle(),
     db.from("prices").select("*").eq("is_active",true).order("sort_order"),
-    db.from("rules").select("*").eq("is_published",true).order("sort_order"),
     db.from("announcements").select("*").eq("is_published",true).order("created_at",{ascending:false}),
     db.from("schedules").select("*").eq("is_published",true).order("start_date")
   ]);
@@ -35,26 +47,15 @@ async function loadPublic() {
   const p=prices.data||[];
   $("price-list").innerHTML=p.length?p.map(x=>`<article class="card"><small>${esc(x.category||"COMMISSION")}</small><h3>${esc(x.name)}</h3><strong>${esc(x.price_text)}</strong><p>${esc(x.description||"")}</p></article>`).join(""):'<div class="empty">目前尚無公開價目。</div>';
   $("commission-type").innerHTML='<option value="">請選擇</option>'+p.map(x=>`<option>${esc(x.name)}</option>`).join("");
-  $("rule-list").innerHTML=(rules.data||[]).map((x,i)=>`<article class="rule"><b>0${i+1}</b><div><h3>${esc(x.title)}</h3><p>${esc(x.body)}</p></div></article>`).join("")||'<div class="empty">目前尚無公開規則。</div>';
   $("news-list").innerHTML=(news.data||[]).map(x=>`<article class="news"><time>${dateText(x.publish_date)}</time><div><small>${esc(x.category||"公告")}</small><h3>${esc(x.title)}</h3><p>${esc(x.body)}</p></div></article>`).join("")||'<div class="empty">目前沒有公告。</div>';
   $("schedule-list").innerHTML=(schedules.data||[]).map(x=>`<article class="news"><time>${dateText(x.start_date)}</time><div><small>${esc(x.status||"排程")}</small><h3>${esc(x.title)}</h3><p>${esc(x.description||"")}${x.end_date?"　至 "+dateText(x.end_date):""}</p></div></article>`).join("")||'<div class="empty">目前沒有公開日程。</div>';
 }
 
-
 async function refreshSession() {
-  if (!db) return;
-
-  const { data, error } = await db.auth.getSession();
-
-  if (error) {
-    msg("auth-message", "讀取登入狀態失敗：" + error.message, "error");
-    return;
-  }
-
-  currentUser = data.session?.user || null;
+  if(!db) return;
+  const {data}=await db.auth.getSession();
+  currentUser=data.session?.user||null;
   await updateAuthUI();
-}
-
 }
 async function updateAuthUI() {
   $("auth-panel").classList.toggle("hidden",!!currentUser);
@@ -79,12 +80,7 @@ $("modal-login-form").addEventListener("submit",e=>{e.preventDefault();sendMagic
 $("account-btn").onclick=()=>{if(currentUser)$("account").scrollIntoView({behavior:"smooth"});else $("auth-modal").classList.remove("hidden");};
 $("modal-close").onclick=()=>$("auth-modal").classList.add("hidden");
 $("logout-btn").onclick=async()=>{await db.auth.signOut();currentUser=null;await updateAuthUI();};
-
-db?.auth.onAuthStateChange((event, session) => {
-  currentUser = session?.user || null;
-  updateAuthUI();
-});
-
+db?.auth.onAuthStateChange(async()=>{await refreshSession();});
 
 $("order-form").addEventListener("submit",async e=>{
   e.preventDefault();
@@ -128,10 +124,7 @@ async function loadAdminTab(){
     $("price-add").onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target);const {error}=await db.from("prices").insert({name:f.get("name"),price_text:f.get("price_text"),description:f.get("description"),category:f.get("category"),is_active:true});if(error)alert(error.message);else loadAdminTab();};
     root.querySelectorAll("[data-delete-price]").forEach(b=>b.onclick=async()=>{if(confirm("確定刪除此價目？")){await db.from("prices").delete().eq("id",b.dataset.deletePrice);loadAdminTab();}});
   } else if(activeAdminTab==="rules"){
-    const {data}=await db.from("rules").select("*").order("sort_order");
-    root.innerHTML=`<h3>委託規則管理</h3><form id="rule-add" class="admin-form"><input name="title" required placeholder="規則標題"><textarea name="body" required placeholder="規則內容"></textarea><button class="small-button">新增規則</button></form>`+(data||[]).map(x=>`<div class="manage-row"><span>${esc(x.title)}｜${esc(x.body)}</span><button class="small-button danger" data-delete-rule="${x.id}">刪除</button></div>`).join("");
-    $("rule-add").onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target);const {error}=await db.from("rules").insert({title:f.get("title"),body:f.get("body"),is_published:true});if(error)alert(error.message);else loadAdminTab();};
-    root.querySelectorAll("[data-delete-rule]").forEach(b=>b.onclick=async()=>{if(confirm("確定刪除此規則？")){await db.from("rules").delete().eq("id",b.dataset.deleteRule);loadAdminTab();}});
+    root.innerHTML=`<h3>委託規則管理</h3><p>目前改由 GitHub 管理規則內容。請至專案根目錄編輯 <code>rules.json</code>，完成後按下 Commit changes，網站便會讀取更新後的規則。</p><p>此處不再寫入 Supabase 的 rules 資料表。</p>`;
   } else if(activeAdminTab==="news"||activeAdminTab==="schedule"){
     const news=activeAdminTab==="news", table=news?"announcements":"schedules";
     const {data}=await db.from(table).select("*").order("created_at",{ascending:false});
