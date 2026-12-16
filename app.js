@@ -10,31 +10,40 @@ function esc(value="") { return String(value).replace(/[&<>"']/g, c => ({"&":"&a
 function msg(id, text, kind="") { const el=$(id); if(el){el.textContent=text;el.className="message "+kind;} }
 function dateText(v) { return v ? new Date(v+"T00:00:00").toLocaleDateString("zh-TW") : "未設定"; }
 
-async function loadPublic() {
-  // 委託規則由 GitHub 專案根目錄的 rules.json 管理；其餘動態資料仍由 Supabase 提供。
-  let rules = [];
+async function loadJsonFile(path, label) {
   try {
-    const response = await fetch("./rules.json", { cache: "no-cache" });
+    const response = await fetch(path, { cache: "no-store" });
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
-    const ruleData = await response.json();
-    if (!Array.isArray(ruleData)) throw new Error("rules.json 必須是 JSON 陣列");
-    rules = ruleData;
-    $("rule-list").innerHTML = rules.map((x,i)=>`<article class="rule"><b>${String(i+1).padStart(2,"0")}</b><div><h3>${esc(x.title||"")}</h3><p>${esc(x.body||"")}</p></div></article>`).join("") || '<div class="empty">目前尚無公開規則。</div>';
+    const data = await response.json();
+    if (!Array.isArray(data)) throw new Error("JSON 最外層必須是陣列");
+    return data;
   } catch (error) {
-    console.error("讀取 rules.json 失敗：", error);
-    $("rule-list").innerHTML = '<div class="empty">無法讀取委託規則，請確認 rules.json 已上傳至 GitHub 專案根目錄，且 JSON 格式正確。</div>';
+    console.error(`無法讀取 ${path}:`, error);
+    const target = label === "價目表" ? "price-list" : "rule-list";
+    $(target).innerHTML = `<div class="empty">無法讀取${label}，請確認 ${path} 已放在 GitHub 專案根目錄，且 JSON 格式正確。</div>`;
+    return [];
   }
+}
+
+async function loadPublic() {
+  // 價目表與委託規則改由 GitHub JSON 管理，與 Supabase 登入狀態無關。
+  const [p, ruleItems] = await Promise.all([
+    loadJsonFile("prices.json", "價目表"),
+    loadJsonFile("rules.json", "委託規則")
+  ]);
+  window.GAZETTE_PRICES = p;
+  $("price-list").innerHTML = p.length ? p.map(x => `<article class="card"><small>${esc(x.category || "COMMISSION")}</small><h3>${esc(x.name)}</h3><strong>${esc(x.price_text)}</strong><p>${esc(x.description || "")}</p></article>`).join("") : '<div class="empty">目前尚無公開價目。</div>';
+  $("commission-type").innerHTML = '<option value="">請選擇</option>' + p.map(x => `<option>${esc(x.name)}</option>`).join("");
+  $("rule-list").innerHTML = ruleItems.map((x, i) => `<article class="rule"><b>${String(i + 1).padStart(2, "0")}</b><div><h3>${esc(x.title)}</h3><p>${esc(x.body)}</p></div></article>`).join("") || '<div class="empty">目前尚無公開規則。</div>';
 
   if (!db) {
-    $("price-list").innerHTML = '<div class="empty">完成 Supabase 設定後，價目表會從資料庫載入。</div>';
     $("news-list").innerHTML = '<div class="empty">尚未連接資料庫。</div>';
     $("schedule-list").innerHTML = '<div class="empty">尚未連接資料庫。</div>';
     $("commission-status").textContent = "尚未設定";
     return;
   }
-  const [settings, prices, news, schedules] = await Promise.all([
+  const [settings, news, schedules] = await Promise.all([
     db.from("site_settings").select("*").eq("id",1).maybeSingle(),
-    db.from("prices").select("*").eq("is_active",true).order("sort_order"),
     db.from("announcements").select("*").eq("is_published",true).order("created_at",{ascending:false}),
     db.from("schedules").select("*").eq("is_published",true).order("start_date")
   ]);
@@ -44,9 +53,6 @@ async function loadPublic() {
     $("hero-intro").textContent=s.intro||""; $("commission-status").textContent=s.commission_status||"委託狀態請洽詢";
     document.title=(s.artist_name||"Commission")+"｜繪畫委託";
   }
-  const p=prices.data||[];
-  $("price-list").innerHTML=p.length?p.map(x=>`<article class="card"><small>${esc(x.category||"COMMISSION")}</small><h3>${esc(x.name)}</h3><strong>${esc(x.price_text)}</strong><p>${esc(x.description||"")}</p></article>`).join(""):'<div class="empty">目前尚無公開價目。</div>';
-  $("commission-type").innerHTML='<option value="">請選擇</option>'+p.map(x=>`<option>${esc(x.name)}</option>`).join("");
   $("news-list").innerHTML=(news.data||[]).map(x=>`<article class="news"><time>${dateText(x.publish_date)}</time><div><small>${esc(x.category||"公告")}</small><h3>${esc(x.title)}</h3><p>${esc(x.body)}</p></div></article>`).join("")||'<div class="empty">目前沒有公告。</div>';
   $("schedule-list").innerHTML=(schedules.data||[]).map(x=>`<article class="news"><time>${dateText(x.start_date)}</time><div><small>${esc(x.status||"排程")}</small><h3>${esc(x.title)}</h3><p>${esc(x.description||"")}${x.end_date?"　至 "+dateText(x.end_date):""}</p></div></article>`).join("")||'<div class="empty">目前沒有公開日程。</div>';
 }
@@ -119,12 +125,9 @@ async function loadAdminTab(){
     root.querySelectorAll("[data-save-order]").forEach(btn=>btn.onclick=async()=>{const id=btn.dataset.saveOrder;const status=root.querySelector(`[data-status="${id}"]`).value;const price=root.querySelector(`[data-price="${id}"]`).value;const payment_status=root.querySelector(`[data-payment="${id}"]`).value;const {error}=await db.from("orders").update({status,quoted_price:price===""?null:Number(price),payment_status}).eq("id",id);alert(error?error.message:"訂單已更新");await loadAdminTab();});
     root.querySelectorAll("[data-progress]").forEach(btn=>btn.onclick=async()=>{const id=btn.dataset.progress;const note=root.querySelector(`[data-note="${id}"]`).value;const stage=root.querySelector(`[data-status="${id}"]`).selectedOptions[0].text;const {error}=await db.from("progress_updates").insert({order_id:id,stage,note});alert(error?error.message:"進度已新增");});
   } else if(activeAdminTab==="prices"){
-    const {data}=await db.from("prices").select("*").order("sort_order");
-    root.innerHTML=`<h3>價目表管理</h3><form id="price-add" class="admin-form"><input name="name" required placeholder="項目名稱"><input name="price_text" required placeholder="價格，例如 NT$ 800 起"><input name="description" placeholder="說明"><input name="category" placeholder="分類"><button class="small-button">新增項目</button></form>`+(data||[]).map(x=>`<div class="manage-row"><span>${esc(x.name)}｜${esc(x.price_text)}</span><button class="small-button danger" data-delete-price="${x.id}">刪除</button></div>`).join("");
-    $("price-add").onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target);const {error}=await db.from("prices").insert({name:f.get("name"),price_text:f.get("price_text"),description:f.get("description"),category:f.get("category"),is_active:true});if(error)alert(error.message);else loadAdminTab();};
-    root.querySelectorAll("[data-delete-price]").forEach(b=>b.onclick=async()=>{if(confirm("確定刪除此價目？")){await db.from("prices").delete().eq("id",b.dataset.deletePrice);loadAdminTab();}});
+    root.innerHTML=`<h3>價目表管理</h3><p>價目表目前由 GitHub 專案根目錄的 <code>prices.json</code> 管理。請到 GitHub 開啟該檔案，點擊 Edit，修改完成後按 Commit changes。網站會自動讀取最新內容。</p><p>目前公開項目：${(window.GAZETTE_PRICES||[]).length} 項。</p>`;
   } else if(activeAdminTab==="rules"){
-    root.innerHTML=`<h3>委託規則管理</h3><p>目前改由 GitHub 管理規則內容。請至專案根目錄編輯 <code>rules.json</code>，完成後按下 Commit changes，網站便會讀取更新後的規則。</p><p>此處不再寫入 Supabase 的 rules 資料表。</p>`;
+    root.innerHTML=`<h3>委託規則管理</h3><p>委託規則目前由 GitHub 專案根目錄的 <code>rules.json</code> 管理。請到 GitHub 開啟該檔案，點擊 Edit，修改完成後按 Commit changes。網站會自動讀取最新內容。</p>`;
   } else if(activeAdminTab==="news"||activeAdminTab==="schedule"){
     const news=activeAdminTab==="news", table=news?"announcements":"schedules";
     const {data}=await db.from(table).select("*").order("created_at",{ascending:false});
