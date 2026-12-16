@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="個人繪畫委託資訊與委託申請網站">
+  <title>繪畫委託｜Commission</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="#home"><span class="brand-mark">✦</span><span id="artist-name">ARTIST NAME</span></a>
+    <button class="menu-toggle" id="menu-toggle" aria-label="開啟導覽">☰</button>
+    <nav id="nav">
+      <a href="#pricing">價目表</a><a href="#rules">委託規則</a><a href="#news">委託公告</a>
+      <a href="#schedule">委託日程</a><a class="nav-cta" href="#contact">委託聯絡</a>
+    </nav>
+  </header>
+
+  <main id="home">
+    <section class="hero">
+      <div class="hero-copy">
+        <p class="eyebrow" id="hero-eyebrow">ILLUSTRATION COMMISSION</p>
+        <h1 id="hero-title">把你的想像，<br><em>交給我來描繪。</em></h1>
+        <p id="hero-description" class="hero-description"></p>
+        <div class="hero-actions"><a class="button primary" href="#pricing">查看委託項目</a><a class="button secondary" href="#contact">聯絡委託</a></div>
+      </div>
+      <div class="hero-art"><div class="art-orbit orbit-one"></div><div class="art-orbit orbit-two"></div><div class="art-card"><span>✦</span><small>OPEN FOR<br>COMMISSION</small></div></div>
+    </section>
+
+    <section class="status-strip">
+      <div><span class="status-dot"></span><span>目前委託狀態</span><strong id="open-status">確認中</strong></div>
+      <p id="status-note"></p>
+    </section>
+
+    <section class="section" id="pricing">
+      <div class="section-heading"><p class="eyebrow">01 / PRICE MENU</p><h2>委託價目表</h2><p>以下為基本價格，複雜設定與特殊需求可能另行報價。</p></div>
+      <div class="price-grid" id="price-list"></div>
+    </section>
+
+    <section class="section rules-section" id="rules">
+      <div class="section-heading"><p class="eyebrow">02 / GUIDELINES</p><h2>委託規則</h2><p>送出委託前，請先閱讀以下事項。</p></div>
+      <div class="rules-list" id="rules-list"></div>
+    </section>
+
+    <section class="section news-section" id="news">
+      <div class="section-heading"><p class="eyebrow">03 / LATEST UPDATE</p><h2>委託公告</h2><p>最新消息、加開名額與暫停委託通知。</p></div>
+      <div class="news-list" id="news-list"></div>
+    </section>
+
+    <section class="section" id="schedule">
+      <div class="section-heading"><p class="eyebrow">04 / SCHEDULE</p><h2>委託日程</h2><p>日程可能依實際繪製進度調整，請以最新公告為準。</p></div>
+      <div class="schedule-wrap"><div class="schedule-list" id="schedule-list"></div><aside class="schedule-note"><span class="note-icon">✧</span><h3>進度提醒</h3><p id="schedule-note"></p></aside></div>
+    </section>
+
+    <section class="contact-section" id="contact">
+      <p class="eyebrow">05 / CONTACT</p><h2>準備好開始委託了嗎？</h2><p id="contact-description"></p>
+      <a class="button light" id="contact-button" href="#" target="_blank" rel="noopener">前往委託表單 ↗</a>
+      <p class="contact-alt" id="contact-alt"></p>
+    </section>
+  </main>
+
+  <footer><span id="footer-name">ARTIST NAME</span><span>© <span id="year"></span> All rights reserved.</span><a href="#home">BACK TO TOP ↑</a></footer>
+  <script src="data.js"></script><script src="script.js"></script>
+</body>
+</html>
