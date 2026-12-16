@@ -40,11 +40,21 @@ async function loadPublic() {
   $("schedule-list").innerHTML=(schedules.data||[]).map(x=>`<article class="news"><time>${dateText(x.start_date)}</time><div><small>${esc(x.status||"排程")}</small><h3>${esc(x.title)}</h3><p>${esc(x.description||"")}${x.end_date?"　至 "+dateText(x.end_date):""}</p></div></article>`).join("")||'<div class="empty">目前沒有公開日程。</div>';
 }
 
+
 async function refreshSession() {
-  if(!db) return;
-  const {data}=await db.auth.getSession();
-  currentUser=data.session?.user||null;
+  if (!db) return;
+
+  const { data, error } = await db.auth.getSession();
+
+  if (error) {
+    msg("auth-message", "讀取登入狀態失敗：" + error.message, "error");
+    return;
+  }
+
+  currentUser = data.session?.user || null;
   await updateAuthUI();
+}
+
 }
 async function updateAuthUI() {
   $("auth-panel").classList.toggle("hidden",!!currentUser);
@@ -69,7 +79,12 @@ $("modal-login-form").addEventListener("submit",e=>{e.preventDefault();sendMagic
 $("account-btn").onclick=()=>{if(currentUser)$("account").scrollIntoView({behavior:"smooth"});else $("auth-modal").classList.remove("hidden");};
 $("modal-close").onclick=()=>$("auth-modal").classList.add("hidden");
 $("logout-btn").onclick=async()=>{await db.auth.signOut();currentUser=null;await updateAuthUI();};
-db?.auth.onAuthStateChange(async()=>{await refreshSession();});
+
+db?.auth.onAuthStateChange((event, session) => {
+  currentUser = session?.user || null;
+  updateAuthUI();
+});
+
 
 $("order-form").addEventListener("submit",async e=>{
   e.preventDefault();
