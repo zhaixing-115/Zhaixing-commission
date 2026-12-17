@@ -32,3 +32,42 @@
 .artwork-lightbox-figure figcaption small{font:9px "Libre Baskerville",serif;letter-spacing:.12em;color:#d0cdbf}
 @media(max-width:800px){.portfolio-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.portfolio-item:nth-child(3n+2){padding-left:0}.portfolio-item:nth-child(3n){padding-left:0;padding-right:18px;border-right:1px solid var(--soft-line)}.portfolio-item:nth-child(2n){padding-left:18px;padding-right:0;border-right:0}}
 @media(max-width:560px){.archive-toolbar{align-items:flex-start;flex-direction:column}.portfolio-grid{grid-template-columns:1fr 1fr}.portfolio-item{padding:12px 10px 16px 0}.portfolio-item:nth-child(2n){padding-left:10px;padding-right:0}.portfolio-item-title{font-size:20px}.portfolio-item-description{font-size:10px}.artwork-lightbox{padding:18px}.artwork-lightbox-figure figcaption{align-items:flex-start;flex-direction:column;gap:4px}}
+
+
+/* PRICE CARDS — compact image gallery, editorial text-first layout */
+.price-card{display:grid;grid-template-columns:minmax(78px,30%) minmax(0,1fr);gap:15px;align-items:start;padding:20px 18px 22px 0;min-width:0}
+.price-card:not(:first-child){padding-left:18px}
+.price-card:last-child{padding-right:0}
+.price-card-copy{min-width:0}
+.price-card-copy h3{font-size:21px;overflow-wrap:anywhere}
+.price-card-copy p{margin:9px 0 0}
+.price-gallery{width:100%;min-width:0}
+.price-gallery-main{position:relative;display:block;width:100%;padding:0;border:0;background:var(--wash);aspect-ratio:4/5;overflow:hidden;cursor:zoom-in}
+.price-gallery-main img,.price-gallery-thumbs img{display:block;width:100%;height:100%;object-fit:cover}
+.price-gallery-main span{position:absolute;left:5px;right:5px;bottom:5px;padding:5px 4px;background:#173d32dc;color:#fff;font-size:9px;text-align:center}
+.price-gallery-thumbs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;margin-top:4px}
+.price-gallery-thumbs button{position:relative;display:block;padding:0;border:0;background:var(--wash);aspect-ratio:1;overflow:hidden;cursor:zoom-in}
+.price-gallery-thumbs .price-more{background:var(--green);color:white;font:600 12px var(--serif)}
+.price-gallery-empty{aspect-ratio:4/5;display:grid;place-items:center;background:var(--wash);color:var(--muted);font:9px "Libre Baskerville",serif;letter-spacing:.12em}
+.price-manage-card{padding:16px 0;border-top:1px solid var(--line)}
+.price-manage-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px}
+.price-upload-label{display:flex;flex-direction:column;gap:7px;padding:12px;background:var(--paper);font-size:11px}
+.price-upload-label input{font:11px var(--body)}
+.price-admin-gallery{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0}
+.price-admin-image{width:118px;display:grid;gap:6px}
+.price-admin-image img{width:100%;height:118px;object-fit:cover;background:var(--wash)}
+.price-admin-image>div{display:flex;gap:4px;flex-wrap:wrap}
+.price-admin-image .small-button{padding:6px 8px;font-size:10px}
+.price-admin-image button:disabled{opacity:.35;cursor:not-allowed}
+.price-lightbox{position:fixed;inset:0;z-index:60;display:grid;grid-template-columns:54px minmax(0,1fr) 54px;align-items:center;justify-items:center;gap:12px;padding:58px 22px 24px;background:#101a16f2}
+.price-lightbox.hidden{display:none!important}
+.price-lightbox-close{position:absolute;right:18px;top:12px;width:42px;height:42px;border:1px solid #f3f0e688;background:transparent;color:var(--paper-light);font-size:28px;cursor:pointer}
+.price-lightbox-arrow{width:44px;height:54px;border:1px solid #f3f0e688;background:transparent;color:var(--paper-light);font-size:34px;cursor:pointer}
+.price-lightbox-arrow:disabled{opacity:.25;cursor:default}
+.price-lightbox-figure{display:flex;flex-direction:column;align-items:center;gap:12px;max-width:min(78vw,850px);max-height:88vh;margin:0}
+.price-lightbox-figure img{display:block;max-width:100%;max-height:76vh;object-fit:contain}
+.price-lightbox-figure figcaption{display:flex;justify-content:space-between;gap:18px;width:100%;color:var(--paper-light)}
+.price-lightbox-figure figcaption span{font:600 22px var(--serif)}
+.price-lightbox-figure figcaption small{font:10px "Libre Baskerville",serif;color:#d0cdbf}
+@media(max-width:800px){.price-card,.price-card:not(:first-child){padding:17px 0;grid-template-columns:minmax(76px,30%) minmax(0,1fr);border-right:0;border-bottom:1px solid var(--soft-line)}.price-card:last-child{border-bottom:0}.price-lightbox{grid-template-columns:34px minmax(0,1fr) 34px;gap:5px;padding:58px 8px 18px}.price-lightbox-arrow{width:32px;height:46px}}
+@media(max-width:560px){.price-card,.price-card:not(:first-child){grid-template-columns:minmax(72px,32%) minmax(0,1fr);gap:12px}.price-card-copy h3{font-size:19px}.price-card-copy strong{font-size:17px}.price-gallery-thumbs{gap:3px}.price-gallery-main span{font-size:8px}.price-admin-image{width:92px}.price-admin-image img{height:92px}.price-lightbox-figure{max-width:calc(100vw - 92px)}.price-lightbox-figure figcaption{flex-direction:column;gap:3px}}

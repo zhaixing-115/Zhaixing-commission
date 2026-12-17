@@ -33,7 +33,15 @@ async function loadPublic() {
     document.title=(s.artist_name||"Commission")+"｜繪畫委託";
   }
   const p=prices.data||[];
-  $("price-list").innerHTML=p.length?p.map(x=>`<article class="card"><small>${esc(x.category||"COMMISSION")}</small><h3>${esc(x.name)}</h3><strong>${esc(x.price_text)}</strong><p>${esc(x.description||"")}</p></article>`).join(""):'<div class="empty">目前尚無公開價目。</div>';
+  $("price-list").innerHTML=p.length?p.map(x=>{
+    const paths=Array.isArray(x.image_paths)?x.image_paths:[];
+    const urls=paths.map(path=>priceImageUrl(path));
+    const gallery=urls.length
+      ? `<div class="price-gallery"><button type="button" class="price-gallery-main" data-price-open="${esc(x.id)}" data-image-index="0" aria-label="檢視${esc(x.name)}作品"><img src="${esc(urls[0])}" alt="${esc(x.name)}作品"><span>${urls.length} 張作品 ↗</span></button>${urls.length>1?`<div class="price-gallery-thumbs">${urls.slice(1,3).map((url,i)=>`<button type="button" data-price-open="${esc(x.id)}" data-image-index="${i+1}" aria-label="檢視第 ${i+2} 張圖片"><img src="${esc(url)}" alt=""></button>`).join("")}${urls.length>3?`<button type="button" class="price-more" data-price-open="${esc(x.id)}" data-image-index="3">+${urls.length-3}</button>`:""}</div>`:""}</div>`
+      : '<div class="price-gallery price-gallery-empty"><span>NO IMAGE</span></div>';
+    return `<article class="card price-card">${gallery}<div class="price-card-copy"><small>${esc(x.category||"COMMISSION")}</small><h3>${esc(x.name)}</h3><strong>${esc(x.price_text)}</strong><p>${esc(x.description||"")}</p></div></article>`;
+  }).join(""):'<div class="empty">目前尚無公開價目。</div>';
+  window.priceGalleryItems=p;
   $("commission-type").innerHTML='<option value="">請選擇</option>'+p.map(x=>`<option>${esc(x.name)}</option>`).join("");
   $("rule-list").innerHTML=(rules.data||[]).map((x,i)=>`<article class="rule"><b>0${i+1}</b><div><h3>${esc(x.title)}</h3><p>${esc(x.body)}</p></div></article>`).join("")||'<div class="empty">目前尚無公開規則。</div>';
   $("news-list").innerHTML=(news.data||[]).map(x=>`<article class="news"><time>${dateText(x.publish_date)}</time><div><small>${esc(x.category||"公告")}</small><h3>${esc(x.title)}</h3><p>${esc(x.body)}</p></div></article>`).join("")||'<div class="empty">目前沒有公告。</div>';
@@ -141,10 +149,58 @@ async function loadAdminTab(){
     root.querySelectorAll("[data-save-order]").forEach(btn=>btn.onclick=async()=>{const id=btn.dataset.saveOrder;const status=root.querySelector(`[data-status="${id}"]`).value;const price=root.querySelector(`[data-price="${id}"]`).value;const payment_status=root.querySelector(`[data-payment="${id}"]`).value;const {error}=await db.from("orders").update({status,quoted_price:price===""?null:Number(price),payment_status}).eq("id",id);alert(error?error.message:"訂單已更新");await loadAdminTab();});
     root.querySelectorAll("[data-progress]").forEach(btn=>btn.onclick=async()=>{const id=btn.dataset.progress;const note=root.querySelector(`[data-note="${id}"]`).value;const stage=root.querySelector(`[data-status="${id}"]`).selectedOptions[0].text;const {error}=await db.from("progress_updates").insert({order_id:id,stage,note});alert(error?error.message:"進度已新增");});
   } else if(activeAdminTab==="prices"){
-    const {data}=await db.from("prices").select("*").order("sort_order");
-    root.innerHTML=`<h3>價目表管理</h3><form id="price-add" class="admin-form"><input name="name" required placeholder="項目名稱"><input name="price_text" required placeholder="價格，例如 NT$ 800 起"><input name="description" placeholder="說明"><input name="category" placeholder="分類"><button class="small-button">新增項目</button></form>`+(data||[]).map(x=>`<div class="manage-row"><span>${esc(x.name)}｜${esc(x.price_text)}</span><button class="small-button danger" data-delete-price="${x.id}">刪除</button></div>`).join("");
-    $("price-add").onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target);const {error}=await db.from("prices").insert({name:f.get("name"),price_text:f.get("price_text"),description:f.get("description"),category:f.get("category"),is_active:true});if(error)alert(error.message);else loadAdminTab();};
-    root.querySelectorAll("[data-delete-price]").forEach(b=>b.onclick=async()=>{if(confirm("確定刪除此價目？")){await db.from("prices").delete().eq("id",b.dataset.deletePrice);loadAdminTab();}});
+    const {data,error}=await db.from("prices").select("*").order("sort_order");
+    if(error){root.innerHTML=`<p class="message error">無法載入價目：${esc(error.message)}</p>`;return;}
+    root.innerHTML=`<h3>價目表管理</h3><p class="message">每個價目都能上傳多張圖片。建議使用 JPG、PNG 或 WebP，單張圖片上限 8 MB。</p><form id="price-add" class="admin-form"><input name="name" required placeholder="項目名稱"><input name="price_text" required placeholder="價格，例如 NT$ 800 起"><input name="description" placeholder="說明"><input name="category" placeholder="分類"><button class="small-button">新增項目</button></form>`+(data||[]).map(x=>{
+      const paths=Array.isArray(x.image_paths)?x.image_paths:[];
+      return `<section class="price-manage-card"><div class="price-manage-head"><strong>${esc(x.name)}｜${esc(x.price_text)}</strong><button type="button" class="small-button danger" data-delete-price="${esc(x.id)}">刪除價目</button></div><label class="price-upload-label">新增作品圖片（可多選）<input type="file" accept="image/*" multiple data-price-files="${esc(x.id)}"></label><div class="price-admin-gallery">${paths.map((path,i)=>`<div class="price-admin-image"><img src="${esc(priceImageUrl(path))}" alt="${esc(x.name)}圖片 ${i+1}"><div><button type="button" class="small-button secondary" data-image-move="${esc(x.id)}" data-image-index="${i}" data-image-delta="-1" ${i===0?"disabled":""}>←</button><button type="button" class="small-button secondary" data-image-move="${esc(x.id)}" data-image-index="${i}" data-image-delta="1" ${i===paths.length-1?"disabled":""}>→</button><button type="button" class="small-button danger" data-image-delete="${esc(x.id)}" data-image-index="${i}">移除</button></div></div>`).join("")||'<span class="message">尚未上傳圖片。</span>'}</div><button type="button" class="small-button" data-upload-price="${esc(x.id)}">上傳選取圖片</button></section>`;
+    }).join("")||'<p class="empty">目前沒有價目項目。</p>';
+    $("price-add").onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target);const {error}=await db.from("prices").insert({name:f.get("name"),price_text:f.get("price_text"),description:f.get("description"),category:f.get("category"),image_paths:[],is_active:true});if(error)alert(error.message);else await loadAdminTab();};
+    root.querySelectorAll("[data-upload-price]").forEach(btn=>btn.onclick=async()=>{
+      const id=btn.dataset.uploadPrice, input=root.querySelector(`[data-price-files="${id}"]`), files=Array.from(input?.files||[]);
+      if(!files.length){alert("請先選擇要上傳的圖片。");return;}
+      const record=(data||[]).find(x=>String(x.id)===String(id)); if(!record)return;
+      const paths=Array.isArray(record.image_paths)?[...record.image_paths]:[]; const uploaded=[];
+      btn.disabled=true;btn.textContent="上傳中…";
+      try{
+        for(const file of files){
+          if(!file.type.startsWith("image/")){throw new Error(`${file.name} 不是圖片檔。`);}
+          if(file.size>8*1024*1024){throw new Error(`${file.name} 超過 8 MB，請縮小後再上傳。`);}
+          const safeName=file.name.replace(/[^a-zA-Z0-9._-]/g,"-");
+          const path=`${id}/${Date.now()}-${crypto.randomUUID()}-${safeName}`;
+          const {error:uploadError}=await db.storage.from("price-images").upload(path,file,{contentType:file.type,upsert:false});
+          if(uploadError)throw uploadError;
+          uploaded.push(path);paths.push(path);
+        }
+        const {error:updateError}=await db.from("prices").update({image_paths:paths}).eq("id",id);
+        if(updateError){await db.storage.from("price-images").remove(uploaded);throw updateError;}
+        await loadAdminTab();
+      }catch(err){alert("圖片上傳失敗："+(err?.message||"請稍後再試。"));btn.disabled=false;btn.textContent="上傳選取圖片";}
+    });
+    root.querySelectorAll("[data-image-delete]").forEach(btn=>btn.onclick=async()=>{
+      const record=(data||[]).find(x=>String(x.id)===String(btn.dataset.imageDelete));if(!record)return;
+      const paths=Array.isArray(record.image_paths)?[...record.image_paths]:[];const index=Number(btn.dataset.imageIndex);const removed=paths.splice(index,1)[0];
+      const {error}=await db.from("prices").update({image_paths:paths}).eq("id",record.id);
+      if(error){alert("更新圖片清單失敗："+error.message);return;}
+      if(removed){const {error:storageError}=await db.storage.from("price-images").remove([removed]);if(storageError)alert("圖片已從價目移除，但 Storage 清理失敗："+storageError.message);}
+      await loadAdminTab();
+    });
+    root.querySelectorAll("[data-image-move]").forEach(btn=>btn.onclick=async()=>{
+      const record=(data||[]).find(x=>String(x.id)===String(btn.dataset.imageMove));if(!record)return;
+      const paths=Array.isArray(record.image_paths)?[...record.image_paths]:[];const index=Number(btn.dataset.imageIndex),next=index+Number(btn.dataset.imageDelta);
+      if(next<0||next>=paths.length)return;[paths[index],paths[next]]=[paths[next],paths[index]];
+      const {error}=await db.from("prices").update({image_paths:paths}).eq("id",record.id);
+      if(error)alert("調整圖片順序失敗："+error.message);else await loadAdminTab();
+    });
+    root.querySelectorAll("[data-delete-price]").forEach(btn=>btn.onclick=async()=>{
+      const record=(data||[]).find(x=>String(x.id)===String(btn.dataset.deletePrice));if(!record)return;
+      if(!confirm("確定刪除此價目及其圖片？此操作無法復原。"))return;
+      const {error}=await db.from("prices").delete().eq("id",record.id);
+      if(error){alert("刪除失敗："+error.message);return;}
+      const paths=Array.isArray(record.image_paths)?record.image_paths:[];
+      if(paths.length){const {error:storageError}=await db.storage.from("price-images").remove(paths);if(storageError)alert("價目已刪除，但部分圖片未能清理："+storageError.message);}
+      await loadAdminTab();await loadPublic();
+    });
   } else if(activeAdminTab==="rules"){
     const {data}=await db.from("rules").select("*").order("sort_order");
     root.innerHTML=`<h3>委託規則管理</h3><form id="rule-add" class="admin-form"><input name="title" required placeholder="規則標題"><textarea name="body" required placeholder="規則內容"></textarea><button class="small-button">新增規則</button></form>`+(data||[]).map(x=>`<div class="manage-row"><span>${esc(x.title)}｜${esc(x.body)}</span><button class="small-button danger" data-delete-rule="${x.id}">刪除</button></div>`).join("");
@@ -162,6 +218,37 @@ async function loadAdminTab(){
     $("settings-form").onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target);const row=Object.fromEntries(f.entries());const {error}=await db.from("site_settings").upsert({id:1,...row});alert(error?error.message:"設定已儲存");await loadPublic();};
   }
 }
+function priceImageUrl(path){
+  if(!db||!path)return "";
+  return db.storage.from("price-images").getPublicUrl(path).data.publicUrl;
+}
+let activePriceImages=[],activePriceImageIndex=0;
+function openPriceLightbox(priceId,index){
+  const item=(window.priceGalleryItems||[]).find(x=>String(x.id)===String(priceId));
+  if(!item)return;
+  activePriceImages=(Array.isArray(item.image_paths)?item.image_paths:[]).map(priceImageUrl);
+  if(!activePriceImages.length)return;
+  activePriceImageIndex=Math.max(0,Math.min(Number(index)||0,activePriceImages.length-1));
+  renderPriceLightbox();$("price-lightbox").classList.remove("hidden");document.body.style.overflow="hidden";
+}
+function renderPriceLightbox(){
+  const item=(window.priceGalleryItems||[]).find(x=>String(x.id)===String($("price-lightbox").dataset.priceId));
+  $("price-lightbox-image").src=activePriceImages[activePriceImageIndex]||"";
+  $("price-lightbox-title").textContent=item?.name||"委託作品";
+  $("price-lightbox-meta").textContent=`${activePriceImageIndex+1} / ${activePriceImages.length}`;
+  $("price-lightbox-prev").disabled=activePriceImageIndex===0;
+  $("price-lightbox-next").disabled=activePriceImageIndex===activePriceImages.length-1;
+}
+document.addEventListener("click",e=>{
+  const trigger=e.target.closest("[data-price-open]");
+  if(trigger){const id=trigger.dataset.priceOpen;$("price-lightbox").dataset.priceId=id;openPriceLightbox(id,trigger.dataset.imageIndex);}
+});
+$("price-lightbox-close").onclick=()=>{$("price-lightbox").classList.add("hidden");$("price-lightbox-image").src="";document.body.style.overflow="";};
+$("price-lightbox-prev").onclick=()=>{if(activePriceImageIndex>0){activePriceImageIndex--;renderPriceLightbox();}};
+$("price-lightbox-next").onclick=()=>{if(activePriceImageIndex<activePriceImages.length-1){activePriceImageIndex++;renderPriceLightbox();}};
+$("price-lightbox").addEventListener("click",e=>{if(e.target===$("price-lightbox"))$("price-lightbox-close").click();});
+document.addEventListener("keydown",e=>{if($("price-lightbox").classList.contains("hidden"))return;if(e.key==="Escape")$("price-lightbox-close").click();if(e.key==="ArrowLeft")$("price-lightbox-prev").click();if(e.key==="ArrowRight")$("price-lightbox-next").click();});
+
 loadPublic();
 if(db) refreshSession();
 else { $("auth-message").textContent="請先依照 README.md 建立 Supabase 專案並設定 config.js。"; }
