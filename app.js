@@ -10,6 +10,25 @@ function esc(value="") { return String(value).replace(/[&<>"']/g, c => ({"&":"&a
 function msg(id, text, kind="") { const el=$(id); if(el){el.textContent=text;el.className="message "+kind;} }
 function dateText(v) { return v ? new Date(v+"T00:00:00").toLocaleDateString("zh-TW") : "未設定"; }
 
+function safeContactUrl(value, type="url") {
+  const raw=String(value||"").trim();
+  if(!raw)return "";
+  if(type==="email") return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(raw) ? `mailto:${raw}` : "";
+  try { const u=new URL(raw); return u.protocol==="https:" ? u.href : ""; } catch { return ""; }
+}
+function renderContact(settings={}) {
+  const items=[
+    {label:"THREADS",name:"Threads",value:settings.contact_threads,href:safeContactUrl(settings.contact_threads),note:"Follow the studio"},
+    {label:"FACEBOOK",name:"Facebook",value:settings.contact_facebook,href:safeContactUrl(settings.contact_facebook),note:"Visit the page"},
+    {label:"EMAIL",name:"Gmail",value:settings.contact_email,href:safeContactUrl(settings.contact_email,"email"),note:"Commission inquiries"},
+    {label:"DISCORD",name:"Discord",value:settings.contact_discord,href:safeContactUrl(settings.contact_discord),note:"Join the community"}
+  ].filter(x=>x.value);
+  const section=$("contact");
+  if(!section)return;
+  section.classList.toggle("hidden",items.length===0);
+  $("contact-list").innerHTML=items.map(x=>`<article class="contact-entry"><small>${x.label}</small><h3>${x.name}</h3><p>${esc(x.note)}</p>${x.href?`<a href="${esc(x.href)}" target="_blank" rel="noopener noreferrer">${esc(x.value)} <span aria-hidden="true">↗</span></a>`:`<span class="contact-value">${esc(x.value)}</span>`}</article>`).join("");
+}
+
 
 // Monthly schedule calendar: dates are read from schedules.start_date.
 let scheduleCalendarMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
@@ -79,7 +98,8 @@ async function loadPublic() {
     $("hero-title").innerHTML=esc(s.hero_title||"把你的想像，")+'<br><em>'+esc(s.hero_subtitle||"交給我來描繪。")+'</em>';
     $("hero-intro").textContent=s.intro||""; $("commission-status").textContent=s.commission_status||"委託狀態請洽詢";
     document.title=(s.artist_name||"Commission")+"｜繪畫委託";
-  }
+    renderContact(s);
+  } else { renderContact({}); }
   const p=prices.data||[];
   $("price-list").innerHTML=p.length?p.map(x=>{
     const paths=Array.isArray(x.image_paths)?x.image_paths:[];
@@ -264,10 +284,21 @@ async function loadAdminTab(){
     root.innerHTML=`<h3>${news?"公告管理":"日程管理"}</h3><form id="content-add" class="admin-form"><input name="title" required placeholder="標題"><input name="${news?"publish_date":"start_date"}" type="date" ${news?"":"required"}><input name="${news?"category":"status"}" placeholder="${news?"分類":"狀態"}"><textarea name="${news?"body":"description"}" placeholder="內容"></textarea><button class="small-button">新增並發布</button></form>`+(data||[]).map(x=>`<div class="manage-row"><span>${esc(x.title)}</span><button class="small-button danger" data-delete-content="${x.id}">刪除</button></div>`).join("");
     $("content-add").onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target);const row={title:f.get("title"),[news?"publish_date":"start_date"]:f.get(news?"publish_date":"start_date")||null,[news?"category":"status"]:f.get(news?"category":"status"),[news?"body":"description"]:f.get(news?"body":"description"),is_published:true};const {error}=await db.from(table).insert(row);if(error)alert(error.message);else{await loadAdminTab();await loadPublic();}};
     root.querySelectorAll("[data-delete-content]").forEach(b=>b.onclick=async()=>{if(confirm("確定刪除？")){const {error}=await db.from(table).delete().eq("id",b.dataset.deleteContent);if(error)alert(error.message);else{await loadAdminTab();await loadPublic();}}});
+  } else if(activeAdminTab==="contact"){
+    const {data,error}=await db.from("site_settings").select("*").eq("id",1).maybeSingle();
+    if(error){root.innerHTML=`<p class="message error">無法讀取聯絡資訊：${esc(error.message)}</p>`;return;}
+    root.innerHTML=`<h3>聯絡方式管理</h3><p class="message">填寫後會顯示在網站前台的 Contact 區塊。留空的欄位不會顯示；網址請使用 https:// 開頭。</p><form id="contact-form" class="admin-form contact-admin-form"><label>Threads 網址<input name="contact_threads" type="url" placeholder="https://www.threads.com/@yourname" value="${esc(data?.contact_threads||"")}"></label><label>Facebook 網址<input name="contact_facebook" type="url" placeholder="https://www.facebook.com/yourpage" value="${esc(data?.contact_facebook||"")}"></label><label>Gmail 聯絡信箱<input name="contact_email" type="email" placeholder="you@example.com" value="${esc(data?.contact_email||"")}"></label><label>Discord 群組邀請網址<input name="contact_discord" type="url" placeholder="https://discord.gg/yourinvite" value="${esc(data?.contact_discord||"")}"></label><button class="small-button">儲存聯絡方式</button></form>`;
+    // If this is the first setup, prefill the owner's supplied public contact details.
+    const form=$("contact-form");
+    if(!data?.contact_threads)form.elements.contact_threads.value="https://www.threads.com/@stringer_supreme?hl=zh-tw";
+    if(!data?.contact_facebook)form.elements.contact_facebook.value="https://www.facebook.com/zhai.xing.432971";
+    if(!data?.contact_email)form.elements.contact_email.value="yophiel333@gmail.com";
+    if(!data?.contact_discord)form.elements.contact_discord.value="https://discord.gg/FuAqZNxBuF";
+    form.onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target);const row={id:1,contact_threads:f.get("contact_threads").trim(),contact_facebook:f.get("contact_facebook").trim(),contact_email:f.get("contact_email").trim(),contact_discord:f.get("contact_discord").trim()};const {error}=await db.from("site_settings").update(row).eq("id",1);alert(error?"儲存失敗："+error.message:"聯絡方式已儲存。");if(!error){await loadPublic();}};
   } else {
     const {data}=await db.from("site_settings").select("*").eq("id",1).single();
     root.innerHTML=`<h3>網站設定</h3><form id="settings-form" class="admin-form"><label>繪師／工作室名稱<input name="artist_name" value="${esc(data?.artist_name||"")}"></label><label>首頁主標題<input name="hero_title" value="${esc(data?.hero_title||"把你的想像，")}"></label><label>首頁副標題<input name="hero_subtitle" value="${esc(data?.hero_subtitle||"交給我來描繪。")}"></label><label>簡介<textarea name="intro">${esc(data?.intro||"")}</textarea></label><label>委託狀態<input name="commission_status" value="${esc(data?.commission_status||"開放委託")}"></label><button class="small-button">儲存網站設定</button></form>`;
-    $("settings-form").onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target);const row=Object.fromEntries(f.entries());const {error}=await db.from("site_settings").upsert({id:1,...row});alert(error?error.message:"設定已儲存");await loadPublic();};
+    $("settings-form").onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target);const row=Object.fromEntries(f.entries());const {error}=await db.from("site_settings").update(row).eq("id",1);alert(error?error.message:"設定已儲存");await loadPublic();};
   }
 }
 

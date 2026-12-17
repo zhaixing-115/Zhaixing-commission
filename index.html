@@ -15,7 +15,7 @@
 <div class="publication-strip"><span>AN INDEPENDENT ART & ILLUSTRATION JOURNAL</span><span>EST. 2026</span><span>VOL. 01 · NO. 001</span></div>
 <header class="topbar">
   <a class="brand" href="#home"><span class="brand-mark">✪</span><span id="brand-name">ZHAI XING COMMISSION</span></a>
-  <nav aria-label="主要導覽"><a href="#updates">最新消息</a><a href="#portfolio">作品典藏</a><a href="#prices">價目表</a><a href="#rules">委託規則</a><a href="#schedule">日程</a><a href="#apply">委託申請</a><button id="account-btn" class="text-button">會員中心 ↗</button></nav>
+  <nav aria-label="主要導覽"><a href="#updates">最新消息</a><a href="#portfolio">作品典藏</a><a href="#prices">價目表</a><a href="#rules">委託規則</a><a href="#schedule">日程</a><a href="#apply">委託申請</a><a href="#contact">聯絡方式</a><button id="account-btn" class="text-button">會員中心 ↗</button></nav>
 </header>
 <main class="newspaper-shell">
   <div class="issue-line"><span>THE ARTIST'S JOURNAL</span><span id="issue-date">DECEMBER 2026</span><span>TAIWAN · ONLINE EDITION</span></div>
@@ -55,11 +55,15 @@
       <div class="wide"><button class="button" type="submit">送出委託申請 <span>→</span></button><p id="order-message" class="message"></p></div>
     </form>
   </section>
+  <section class="section contact-section hidden" id="contact">
+    <div class="section-heading"><div><p class="eyebrow">06 / CORRESPONDENCE</p><h2>聯絡方式</h2><p class="section-deck">For commissions, questions and correspondence.</p></div><span class="page-number">PAGE 06</span></div>
+    <div id="contact-list" class="contact-grid"></div>
+  </section>
   <section class="section paper-alt" id="account"><div class="section-heading"><div><p class="eyebrow">06 / THE READER'S ACCOUNT</p><h2>會員中心</h2><p class="section-deck">Your personal record of commissions and correspondence.</p></div><span class="page-number">PRIVATE</span></div>
     <div id="auth-panel" class="panel"><form id="login-form" class="login-row"><label>電子郵件<input type="email" id="login-email" required placeholder="you@example.com"></label><button class="button" type="submit">寄送登入連結</button></form><p id="auth-message" class="message">我們會寄送一次性登入連結到你的信箱，不需要設定密碼。</p></div>
     <div id="member-panel" class="panel hidden"><div class="member-head"><div><strong id="member-email"></strong><p>你的委託紀錄</p></div><button id="logout-btn" class="outline-button">登出</button></div><div id="my-orders"></div></div>
   </section>
-  <section class="section admin-section hidden" id="admin"><div class="section-heading"><div><p class="eyebrow">PRIVATE EDITORIAL OFFICE</p><h2>繪師管理後台</h2><p class="section-deck">僅管理員帳號可使用。</p></div><span class="page-number">ADMIN</span></div><div class="admin-tabs"><button data-tab="orders" class="active">訂單管理</button><button data-tab="prices">價目管理</button><button data-tab="rules">規則管理</button><button data-tab="news">公告管理</button><button data-tab="schedule">日程管理</button><button data-tab="settings">網站設定</button></div><div id="admin-content" class="panel"></div></section>
+  <section class="section admin-section hidden" id="admin"><div class="section-heading"><div><p class="eyebrow">PRIVATE EDITORIAL OFFICE</p><h2>繪師管理後台</h2><p class="section-deck">僅管理員帳號可使用。</p></div><span class="page-number">ADMIN</span></div><div class="admin-tabs"><button data-tab="orders" class="active">訂單管理</button><button data-tab="prices">價目管理</button><button data-tab="rules">規則管理</button><button data-tab="news">公告管理</button><button data-tab="schedule">日程管理</button><button data-tab="settings">網站設定</button><button data-tab="contact">聯絡方式</button></div><div id="admin-content" class="panel"></div></section>
 </main>
 <footer><span id="footer-name">THE GREEN GAZETTE</span><span>AN INDEPENDENT ART JOURNAL · © <span id="year"></span></span><span>MADE WITH CARE, IN TAIWAN.</span></footer>
 <div id="artwork-lightbox" class="artwork-lightbox hidden" role="dialog" aria-modal="true" aria-label="作品大圖檢視">
