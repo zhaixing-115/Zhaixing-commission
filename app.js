@@ -139,41 +139,6 @@ async function loadAdminTab(){
     root.innerHTML=`<h3>網站設定</h3><form id="settings-form" class="admin-form"><label>繪師／工作室名稱<input name="artist_name" value="${esc(data?.artist_name||"")}"></label><label>首頁主標題<input name="hero_title" value="${esc(data?.hero_title||"把你的想像，")}"></label><label>首頁副標題<input name="hero_subtitle" value="${esc(data?.hero_subtitle||"交給我來描繪。")}"></label><label>簡介<textarea name="intro">${esc(data?.intro||"")}</textarea></label><label>委託狀態<input name="commission_status" value="${esc(data?.commission_status||"開放委託")}"></label><button class="small-button">儲存網站設定</button></form>`;
     $("settings-form").onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target);const row=Object.fromEntries(f.entries());const {error}=await db.from("site_settings").upsert({id:1,...row});alert(error?error.message:"設定已儲存");await loadPublic();};
   }
-  
-async function loadPortfolio() {
-  const container = $("portfolio-list");
-
-  try {
-    const response = await fetch("portfolio.json");
-
-    if (!response.ok) {
-      throw new Error("無法讀取 portfolio.json");
-    }
-
-    const artworks = await response.json();
-
-    container.innerHTML = artworks.map(art => `
-      <article class="portfolio-card">
-        <img
-          src="${esc(art.image)}"
-          alt="${esc(art.name)}"
-          loading="lazy"
-        >
-        <div class="portfolio-info">
-          <small>${esc(art.category)}</small>
-          <h3>${esc(art.name)}</h3>
-          <strong>${esc(art.price_text)}</strong>
-          <p>${esc(art.description)}</p>
-        </div>
-      </article>
-    `).join("");
-
-  } catch (error) {
-    console.error("作品集載入失敗：", error);
-    container.innerHTML =
-      '<p class="empty">作品集暫時無法載入。</p>';
-  }
-}
 }
 loadPublic();
 loadPortfolio();
