@@ -71,3 +71,41 @@
 .price-lightbox-figure figcaption small{font:10px "Libre Baskerville",serif;color:#d0cdbf}
 @media(max-width:800px){.price-card,.price-card:not(:first-child){padding:17px 0;grid-template-columns:minmax(76px,30%) minmax(0,1fr);border-right:0;border-bottom:1px solid var(--soft-line)}.price-card:last-child{border-bottom:0}.price-lightbox{grid-template-columns:34px minmax(0,1fr) 34px;gap:5px;padding:58px 8px 18px}.price-lightbox-arrow{width:32px;height:46px}}
 @media(max-width:560px){.price-card,.price-card:not(:first-child){grid-template-columns:minmax(72px,32%) minmax(0,1fr);gap:12px}.price-card-copy h3{font-size:19px}.price-card-copy strong{font-size:17px}.price-gallery-thumbs{gap:3px}.price-gallery-main span{font-size:8px}.price-admin-image{width:92px}.price-admin-image img{height:92px}.price-lightbox-figure{max-width:calc(100vw - 92px)}.price-lightbox-figure figcaption{flex-direction:column;gap:3px}}
+
+
+/* SCHEDULE CALENDAR — editorial monthly calendar */
+.schedule-calendar{max-width:760px;margin:0 auto 34px;padding:22px 24px 18px;background:var(--paper-light);border:1px solid var(--line);border-top:3px double var(--ink)}
+.calendar-toolbar{display:flex;justify-content:space-between;align-items:center;padding-bottom:15px;border-bottom:1px solid var(--soft-line)}
+.calendar-toolbar h3{margin:0;font:600 25px var(--serif);color:var(--green);letter-spacing:.04em}
+.calendar-nav{width:36px;height:36px;border:1px solid var(--line);background:transparent;color:var(--green);font:28px var(--serif);cursor:pointer}
+.calendar-nav:hover{background:var(--green);color:var(--paper-light)}
+.calendar-weekdays,.calendar-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
+.calendar-weekdays{padding:13px 0 8px;text-align:center;color:var(--muted);font:10px "Libre Baskerville",serif}
+.calendar-day{position:relative;display:flex;min-height:56px;align-items:center;justify-content:center;flex-direction:column;gap:5px;border:1px solid transparent;background:transparent;color:var(--ink);font:14px var(--body);cursor:pointer}
+.calendar-day:hover{border-color:var(--green);background:var(--wash)}
+.calendar-day.today span{font-weight:700;text-decoration:underline;text-underline-offset:4px}
+.calendar-day.has-event span{color:var(--green);font-weight:700}
+.calendar-day.selected{background:var(--green);color:var(--paper-light);border-color:var(--green)}
+.calendar-day.selected span{color:var(--paper-light)}
+.calendar-day i,.calendar-legend i{display:block;width:5px;height:5px;border-radius:50%;background:var(--green)}
+.calendar-day.selected i{background:var(--paper-light)}
+.calendar-empty{min-height:56px}
+.calendar-legend{display:flex;align-items:center;gap:8px;margin:12px 0 0;padding-top:12px;border-top:1px solid var(--soft-line);font-size:10px;color:var(--muted)}
+.calendar-legend span{margin-left:auto}
+.schedule-list-heading{display:flex;justify-content:space-between;align-items:center;gap:14px;margin:0 0 8px;padding-bottom:10px;border-bottom:1px solid var(--ink)}
+.schedule-list-heading h3{margin:0;font:600 22px var(--serif);color:var(--green)}
+.sort-controls{display:flex;align-items:center;gap:5px;flex-shrink:0}
+.sort-controls button:disabled{opacity:.3;cursor:not-allowed}
+.price-manage-head .sort-controls .small-button{padding:7px 10px}
+@media(max-width:560px){
+ .schedule-calendar{padding:15px 10px 13px}
+ .calendar-weekdays,.calendar-grid{gap:2px}
+ .calendar-day{min-height:43px;font-size:12px}
+ .calendar-empty{min-height:43px}
+ .calendar-toolbar h3{font-size:22px}
+ .calendar-legend{font-size:9px;flex-wrap:wrap}
+ .schedule-list-heading h3{font-size:19px}
+ .manage-row{align-items:flex-start}
+ .sort-controls{gap:3px}
+ .sort-controls .small-button{padding:7px 8px}
+}

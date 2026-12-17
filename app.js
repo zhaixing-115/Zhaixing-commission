@@ -10,12 +10,60 @@ function esc(value="") { return String(value).replace(/[&<>"']/g, c => ({"&":"&a
 function msg(id, text, kind="") { const el=$(id); if(el){el.textContent=text;el.className="message "+kind;} }
 function dateText(v) { return v ? new Date(v+"T00:00:00").toLocaleDateString("zh-TW") : "未設定"; }
 
+
+// Monthly schedule calendar: dates are read from schedules.start_date.
+let scheduleCalendarMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
+let selectedScheduleDate = null;
+let publicScheduleItems = [];
+
+function isoLocalDate(date) {
+  const y=date.getFullYear(), m=String(date.getMonth()+1).padStart(2,"0"), d=String(date.getDate()).padStart(2,"0");
+  return `${y}-${m}-${d}`;
+}
+function renderScheduleList(items) {
+  const list=$("schedule-list");
+  if(!list)return;
+  const visible=selectedScheduleDate
+    ? items.filter(x=>x.start_date===selectedScheduleDate)
+    : items;
+  list.innerHTML=(visible||[]).map(x=>`<article class="news"><time>${dateText(x.start_date)}</time><div><small>${esc(x.status||"排程")}</small><h3>${esc(x.title)}</h3><p>${esc(x.description||"")}</p></div></article>`).join("")
+    || `<div class="empty">${selectedScheduleDate?"這一天沒有公開日程。":"目前沒有公開日程。"}</div>`;
+  const label=$("schedule-filter-label");
+  if(label) label.textContent=selectedScheduleDate
+    ? `${dateText(selectedScheduleDate)} 的日程`
+    : "所有公開日程";
+  const reset=$("schedule-show-all");
+  if(reset) reset.classList.toggle("hidden",!selectedScheduleDate);
+}
+function renderScheduleCalendar() {
+  const root=$("schedule-calendar");
+  if(!root)return;
+  const y=scheduleCalendarMonth.getFullYear(), m=scheduleCalendarMonth.getMonth();
+  const first=new Date(y,m,1), offset=first.getDay(), days=new Date(y,m+1,0).getDate();
+  const today=isoLocalDate(new Date());
+  const eventDates=new Set(publicScheduleItems.map(x=>x.start_date).filter(Boolean));
+  const cells=[];
+  for(let i=0;i<offset;i++) cells.push('<span class="calendar-empty" aria-hidden="true"></span>');
+  for(let day=1;day<=days;day++){
+    const date=isoLocalDate(new Date(y,m,day));
+    const hasEvent=eventDates.has(date), selected=selectedScheduleDate===date;
+    cells.push(`<button type="button" class="calendar-day${hasEvent?" has-event":""}${selected?" selected":""}${date===today?" today":""}" data-calendar-date="${date}" aria-label="${date}${hasEvent?" 有日程":""}" aria-pressed="${selected}"><span>${day}</span>${hasEvent?'<i aria-hidden="true"></i>':""}</button>`);
+  }
+  root.innerHTML=`<div class="calendar-toolbar"><button type="button" class="calendar-nav" id="schedule-month-prev" aria-label="上個月">‹</button><h3>${y} 年 ${m+1} 月</h3><button type="button" class="calendar-nav" id="schedule-month-next" aria-label="下個月">›</button></div><div class="calendar-weekdays">${["日","一","二","三","四","五","六"].map(d=>`<span>${d}</span>`).join("")}</div><div class="calendar-grid">${cells.join("")}</div><p class="calendar-legend"><i></i> 有公開日程　<span>點選日期可篩選下方列表</span></p>`;
+  $("schedule-month-prev").onclick=()=>{scheduleCalendarMonth=new Date(y,m-1,1);renderScheduleCalendar();};
+  $("schedule-month-next").onclick=()=>{scheduleCalendarMonth=new Date(y,m+1,1);renderScheduleCalendar();};
+  root.querySelectorAll("[data-calendar-date]").forEach(btn=>btn.onclick=()=>{
+    selectedScheduleDate=selectedScheduleDate===btn.dataset.calendarDate?null:btn.dataset.calendarDate;
+    renderScheduleCalendar();renderScheduleList(publicScheduleItems);
+  });
+}
+
 async function loadPublic() {
   if (!db) {
     $("price-list").innerHTML = '<div class="empty">完成 Supabase 設定後，價目表會從資料庫載入。</div>';
     $("rule-list").innerHTML = '<div class="empty">尚未連接資料庫。</div>';
     $("news-list").innerHTML = '<div class="empty">尚未連接資料庫。</div>';
-    $("schedule-list").innerHTML = '<div class="empty">尚未連接資料庫。</div>';
+    $("schedule-list").innerHTML = '<div class="empty">尚未連接資料庫。</div>'; $("schedule-calendar").innerHTML="";
     $("commission-status").textContent = "尚未設定";
     return;
   }
@@ -45,7 +93,7 @@ async function loadPublic() {
   $("commission-type").innerHTML='<option value="">請選擇</option>'+p.map(x=>`<option>${esc(x.name)}</option>`).join("");
   $("rule-list").innerHTML=(rules.data||[]).map((x,i)=>`<article class="rule"><b>0${i+1}</b><div><h3>${esc(x.title)}</h3><p>${esc(x.body)}</p></div></article>`).join("")||'<div class="empty">目前尚無公開規則。</div>';
   $("news-list").innerHTML=(news.data||[]).map(x=>`<article class="news"><time>${dateText(x.publish_date)}</time><div><small>${esc(x.category||"公告")}</small><h3>${esc(x.title)}</h3><p>${esc(x.body)}</p></div></article>`).join("")||'<div class="empty">目前沒有公告。</div>';
-  $("schedule-list").innerHTML=(schedules.data||[]).map(x=>`<article class="news"><time>${dateText(x.start_date)}</time><div><small>${esc(x.status||"排程")}</small><h3>${esc(x.title)}</h3><p>${esc(x.description||"")}${x.end_date?"　至 "+dateText(x.end_date):""}</p></div></article>`).join("")||'<div class="empty">目前沒有公開日程。</div>';
+  publicScheduleItems=schedules.data||[]; renderScheduleCalendar(); renderScheduleList(publicScheduleItems);
 }
 
 async function refreshSession() {
@@ -153,9 +201,9 @@ async function loadAdminTab(){
     if(error){root.innerHTML=`<p class="message error">無法載入價目：${esc(error.message)}</p>`;return;}
     root.innerHTML=`<h3>價目表管理</h3><p class="message">每個價目都能上傳多張圖片。建議使用 JPG、PNG 或 WebP，單張圖片上限 8 MB。</p><form id="price-add" class="admin-form"><input name="name" required placeholder="項目名稱"><input name="price_text" required placeholder="價格，例如 NT$ 800 起"><input name="description" placeholder="說明"><input name="category" placeholder="分類"><button class="small-button">新增項目</button></form>`+(data||[]).map(x=>{
       const paths=Array.isArray(x.image_paths)?x.image_paths:[];
-      return `<section class="price-manage-card"><div class="price-manage-head"><strong>${esc(x.name)}｜${esc(x.price_text)}</strong><button type="button" class="small-button danger" data-delete-price="${esc(x.id)}">刪除價目</button></div><label class="price-upload-label">新增作品圖片（可多選）<input type="file" accept="image/*" multiple data-price-files="${esc(x.id)}"></label><div class="price-admin-gallery">${paths.map((path,i)=>`<div class="price-admin-image"><img src="${esc(priceImageUrl(path))}" alt="${esc(x.name)}圖片 ${i+1}"><div><button type="button" class="small-button secondary" data-image-move="${esc(x.id)}" data-image-index="${i}" data-image-delta="-1" ${i===0?"disabled":""}>←</button><button type="button" class="small-button secondary" data-image-move="${esc(x.id)}" data-image-index="${i}" data-image-delta="1" ${i===paths.length-1?"disabled":""}>→</button><button type="button" class="small-button danger" data-image-delete="${esc(x.id)}" data-image-index="${i}">移除</button></div></div>`).join("")||'<span class="message">尚未上傳圖片。</span>'}</div><button type="button" class="small-button" data-upload-price="${esc(x.id)}">上傳選取圖片</button></section>`;
+      return `<section class="price-manage-card" data-sort-row="price" data-sort-id="${esc(x.id)}"><div class="price-manage-head"><strong>${esc(x.name)}｜${esc(x.price_text)}</strong><div class="sort-controls"><button type="button" class="small-button secondary" data-move-price="${esc(x.id)}" data-sort-delta="-1" ${data.indexOf(x)===0?"disabled":""} aria-label="價目上移">↑</button><button type="button" class="small-button secondary" data-move-price="${esc(x.id)}" data-sort-delta="1" ${data.indexOf(x)===data.length-1?"disabled":""} aria-label="價目下移">↓</button><button type="button" class="small-button danger" data-delete-price="${esc(x.id)}">刪除價目</button></div></div><label class="price-upload-label">新增作品圖片（可多選）<input type="file" accept="image/*" multiple data-price-files="${esc(x.id)}"></label><div class="price-admin-gallery">${paths.map((path,i)=>`<div class="price-admin-image"><img src="${esc(priceImageUrl(path))}" alt="${esc(x.name)}圖片 ${i+1}"><div><button type="button" class="small-button secondary" data-image-move="${esc(x.id)}" data-image-index="${i}" data-image-delta="-1" ${i===0?"disabled":""}>←</button><button type="button" class="small-button secondary" data-image-move="${esc(x.id)}" data-image-index="${i}" data-image-delta="1" ${i===paths.length-1?"disabled":""}>→</button><button type="button" class="small-button danger" data-image-delete="${esc(x.id)}" data-image-index="${i}">移除</button></div></div>`).join("")||'<span class="message">尚未上傳圖片。</span>'}</div><button type="button" class="small-button" data-upload-price="${esc(x.id)}">上傳選取圖片</button></section>`;
     }).join("")||'<p class="empty">目前沒有價目項目。</p>';
-    $("price-add").onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target);const {error}=await db.from("prices").insert({name:f.get("name"),price_text:f.get("price_text"),description:f.get("description"),category:f.get("category"),image_paths:[],is_active:true});if(error)alert(error.message);else await loadAdminTab();};
+    $("price-add").onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target);const next=(data||[]).reduce((n,x)=>Math.max(n,Number(x.sort_order)||0),0)+1;const {error}=await db.from("prices").insert({name:f.get("name"),price_text:f.get("price_text"),description:f.get("description"),category:f.get("category"),sort_order:next,image_paths:[],is_active:true});if(error)alert(error.message);else await loadAdminTab();};
     root.querySelectorAll("[data-upload-price]").forEach(btn=>btn.onclick=async()=>{
       const id=btn.dataset.uploadPrice, input=root.querySelector(`[data-price-files="${id}"]`), files=Array.from(input?.files||[]);
       if(!files.length){alert("請先選擇要上傳的圖片。");return;}
@@ -201,23 +249,43 @@ async function loadAdminTab(){
       if(paths.length){const {error:storageError}=await db.storage.from("price-images").remove(paths);if(storageError)alert("價目已刪除，但部分圖片未能清理："+storageError.message);}
       await loadAdminTab();await loadPublic();
     });
+    root.querySelectorAll("[data-move-price]").forEach(btn=>btn.onclick=async()=>{
+      await moveOrderedItem("prices",data,btn.dataset.movePrice,Number(btn.dataset.sortDelta));
+    });
   } else if(activeAdminTab==="rules"){
     const {data}=await db.from("rules").select("*").order("sort_order");
-    root.innerHTML=`<h3>委託規則管理</h3><form id="rule-add" class="admin-form"><input name="title" required placeholder="規則標題"><textarea name="body" required placeholder="規則內容"></textarea><button class="small-button">新增規則</button></form>`+(data||[]).map(x=>`<div class="manage-row"><span>${esc(x.title)}｜${esc(x.body)}</span><button class="small-button danger" data-delete-rule="${x.id}">刪除</button></div>`).join("");
-    $("rule-add").onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target);const {error}=await db.from("rules").insert({title:f.get("title"),body:f.get("body"),is_published:true});if(error)alert(error.message);else loadAdminTab();};
-    root.querySelectorAll("[data-delete-rule]").forEach(b=>b.onclick=async()=>{if(confirm("確定刪除此規則？")){await db.from("rules").delete().eq("id",b.dataset.deleteRule);loadAdminTab();}});
+    root.innerHTML=`<h3>委託規則管理</h3><p class="message">使用 ↑／↓ 調整前台顯示順序，儲存後會同步更新。</p><form id="rule-add" class="admin-form"><input name="title" required placeholder="規則標題"><textarea name="body" required placeholder="規則內容"></textarea><button class="small-button">新增規則</button></form>`+(data||[]).map((x,i)=>`<div class="manage-row" data-sort-row="rule" data-sort-id="${esc(x.id)}"><span>${esc(x.title)}｜${esc(x.body)}</span><div class="sort-controls"><button type="button" class="small-button secondary" data-move-rule="${esc(x.id)}" data-sort-delta="-1" ${i===0?"disabled":""} aria-label="規則上移">↑</button><button type="button" class="small-button secondary" data-move-rule="${esc(x.id)}" data-sort-delta="1" ${i===(data||[]).length-1?"disabled":""} aria-label="規則下移">↓</button><button class="small-button danger" data-delete-rule="${esc(x.id)}">刪除</button></div></div>`).join("");
+    $("rule-add").onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target);const next=(data||[]).reduce((n,x)=>Math.max(n,Number(x.sort_order)||0),0)+1;const {error}=await db.from("rules").insert({title:f.get("title"),body:f.get("body"),sort_order:next,is_published:true});if(error)alert(error.message);else loadAdminTab();};
+    root.querySelectorAll("[data-delete-rule]").forEach(b=>b.onclick=async()=>{if(confirm("確定刪除此規則？")){const {error}=await db.from("rules").delete().eq("id",b.dataset.deleteRule);if(error)alert(error.message);else loadAdminTab();}});
+    root.querySelectorAll("[data-move-rule]").forEach(btn=>btn.onclick=async()=>{await moveOrderedItem("rules",data,btn.dataset.moveRule,Number(btn.dataset.sortDelta));});
   } else if(activeAdminTab==="news"||activeAdminTab==="schedule"){
     const news=activeAdminTab==="news", table=news?"announcements":"schedules";
     const {data}=await db.from(table).select("*").order("created_at",{ascending:false});
-    root.innerHTML=`<h3>${news?"公告管理":"日程管理"}</h3><form id="content-add" class="admin-form"><input name="title" required placeholder="標題"><input name="${news?"publish_date":"start_date"}" type="date"><input name="${news?"category":"status"}" placeholder="${news?"分類":"狀態"}"><textarea name="${news?"body":"description"}" placeholder="內容"></textarea><button class="small-button">新增並發布</button></form>`+(data||[]).map(x=>`<div class="manage-row"><span>${esc(x.title)}</span><button class="small-button danger" data-delete-content="${x.id}">刪除</button></div>`).join("");
-    $("content-add").onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target);const row={title:f.get("title"),[news?"publish_date":"start_date"]:f.get(news?"publish_date":"start_date")||null,[news?"category":"status"]:f.get(news?"category":"status"),[news?"body":"description"]:f.get(news?"body":"description"),is_published:true};const {error}=await db.from(table).insert(row);if(error)alert(error.message);else loadAdminTab();};
-    root.querySelectorAll("[data-delete-content]").forEach(b=>b.onclick=async()=>{if(confirm("確定刪除？")){await db.from(table).delete().eq("id",b.dataset.deleteContent);loadAdminTab();}});
+    root.innerHTML=`<h3>${news?"公告管理":"日程管理"}</h3><form id="content-add" class="admin-form"><input name="title" required placeholder="標題"><input name="${news?"publish_date":"start_date"}" type="date" ${news?"":"required"}><input name="${news?"category":"status"}" placeholder="${news?"分類":"狀態"}"><textarea name="${news?"body":"description"}" placeholder="內容"></textarea><button class="small-button">新增並發布</button></form>`+(data||[]).map(x=>`<div class="manage-row"><span>${esc(x.title)}</span><button class="small-button danger" data-delete-content="${x.id}">刪除</button></div>`).join("");
+    $("content-add").onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target);const row={title:f.get("title"),[news?"publish_date":"start_date"]:f.get(news?"publish_date":"start_date")||null,[news?"category":"status"]:f.get(news?"category":"status"),[news?"body":"description"]:f.get(news?"body":"description"),is_published:true};const {error}=await db.from(table).insert(row);if(error)alert(error.message);else{await loadAdminTab();await loadPublic();}};
+    root.querySelectorAll("[data-delete-content]").forEach(b=>b.onclick=async()=>{if(confirm("確定刪除？")){const {error}=await db.from(table).delete().eq("id",b.dataset.deleteContent);if(error)alert(error.message);else{await loadAdminTab();await loadPublic();}}});
   } else {
     const {data}=await db.from("site_settings").select("*").eq("id",1).single();
     root.innerHTML=`<h3>網站設定</h3><form id="settings-form" class="admin-form"><label>繪師／工作室名稱<input name="artist_name" value="${esc(data?.artist_name||"")}"></label><label>首頁主標題<input name="hero_title" value="${esc(data?.hero_title||"把你的想像，")}"></label><label>首頁副標題<input name="hero_subtitle" value="${esc(data?.hero_subtitle||"交給我來描繪。")}"></label><label>簡介<textarea name="intro">${esc(data?.intro||"")}</textarea></label><label>委託狀態<input name="commission_status" value="${esc(data?.commission_status||"開放委託")}"></label><button class="small-button">儲存網站設定</button></form>`;
     $("settings-form").onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target);const row=Object.fromEntries(f.entries());const {error}=await db.from("site_settings").upsert({id:1,...row});alert(error?error.message:"設定已儲存");await loadPublic();};
   }
 }
+
+async function moveOrderedItem(table, rows, id, delta) {
+  const ordered=[...(rows||[])].sort((a,b)=>(Number(a.sort_order)||0)-(Number(b.sort_order)||0));
+  const index=ordered.findIndex(x=>String(x.id)===String(id)), target=index+delta;
+  if(index<0||target<0||target>=ordered.length)return;
+  [ordered[index],ordered[target]]=[ordered[target],ordered[index]];
+  // Normalize the full sequence so older rows with empty/duplicate sort_order values
+  // also become deterministic after the first reorder.
+  for(let i=0;i<ordered.length;i++){
+    const {error}=await db.from(table).update({sort_order:i+1}).eq("id",ordered[i].id);
+    if(error){alert("調整順序失敗："+error.message);return;}
+  }
+  await loadAdminTab();
+  await loadPublic();
+}
+
 function priceImageUrl(path){
   if(!db||!path)return "";
   return db.storage.from("price-images").getPublicUrl(path).data.publicUrl;
@@ -248,6 +316,8 @@ $("price-lightbox-prev").onclick=()=>{if(activePriceImageIndex>0){activePriceIma
 $("price-lightbox-next").onclick=()=>{if(activePriceImageIndex<activePriceImages.length-1){activePriceImageIndex++;renderPriceLightbox();}};
 $("price-lightbox").addEventListener("click",e=>{if(e.target===$("price-lightbox"))$("price-lightbox-close").click();});
 document.addEventListener("keydown",e=>{if($("price-lightbox").classList.contains("hidden"))return;if(e.key==="Escape")$("price-lightbox-close").click();if(e.key==="ArrowLeft")$("price-lightbox-prev").click();if(e.key==="ArrowRight")$("price-lightbox-next").click();});
+
+$("schedule-show-all")?.addEventListener("click",()=>{selectedScheduleDate=null;renderScheduleCalendar();renderScheduleList(publicScheduleItems);});
 
 loadPublic();
 if(db) refreshSession();
