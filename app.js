@@ -176,5 +176,6 @@ async function loadPortfolio() {
 }
 }
 loadPublic();
+loadPortfolio();
 if(db) refreshSession();
 else { $("auth-message").textContent="請先依照 README.md 建立 Supabase 專案並設定 config.js。"; }
