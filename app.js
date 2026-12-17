@@ -30,7 +30,7 @@ function renderContact(settings={}) {
 }
 
 
-// Monthly schedule calendar: dates are read from schedules.start_date.
+// Monthly schedule calendar: date ranges use schedules.start_date and schedules.end_date.
 let scheduleCalendarMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
 let selectedScheduleDate = null;
 let publicScheduleItems = [];
@@ -43,9 +43,13 @@ function renderScheduleList(items) {
   const list=$("schedule-list");
   if(!list)return;
   const visible=selectedScheduleDate
-    ? items.filter(x=>x.start_date===selectedScheduleDate)
+    ? items.filter(x=>x.start_date && x.start_date<=selectedScheduleDate && (x.end_date||x.start_date)>=selectedScheduleDate)
     : items;
-  list.innerHTML=(visible||[]).map(x=>`<article class="news"><time>${dateText(x.start_date)}</time><div><small>${esc(x.status||"排程")}</small><h3>${esc(x.title)}</h3><p>${esc(x.description||"")}</p></div></article>`).join("")
+  list.innerHTML=(visible||[]).map(x=>{
+    const end=x.end_date||x.start_date;
+    const range=end && end!==x.start_date ? `${dateText(x.start_date)} – ${dateText(end)}` : dateText(x.start_date);
+    return `<article class="news"><time>${range}</time><div><small>${esc(x.status||"排程")}</small><h3>${esc(x.title)}</h3><p>${esc(x.description||"")}</p></div></article>`;
+  }).join("")
     || `<div class="empty">${selectedScheduleDate?"這一天沒有公開日程。":"目前沒有公開日程。"}</div>`;
   const label=$("schedule-filter-label");
   if(label) label.textContent=selectedScheduleDate
@@ -60,7 +64,15 @@ function renderScheduleCalendar() {
   const y=scheduleCalendarMonth.getFullYear(), m=scheduleCalendarMonth.getMonth();
   const first=new Date(y,m,1), offset=first.getDay(), days=new Date(y,m+1,0).getDate();
   const today=isoLocalDate(new Date());
-  const eventDates=new Set(publicScheduleItems.map(x=>x.start_date).filter(Boolean));
+  const eventDates=new Set();
+  publicScheduleItems.forEach(item=>{
+    if(!item.start_date)return;
+    const start=new Date(`${item.start_date}T00:00:00`);
+    const end=new Date(`${(item.end_date||item.start_date)}T00:00:00`);
+    if(Number.isNaN(start.getTime())||Number.isNaN(end.getTime())||end<start)return;
+    // Mark every calendar day covered by the published schedule.
+    for(const cursor=new Date(start);cursor<=end;cursor.setDate(cursor.getDate()+1)) eventDates.add(isoLocalDate(cursor));
+  });
   const cells=[];
   for(let i=0;i<offset;i++) cells.push('<span class="calendar-empty" aria-hidden="true"></span>');
   for(let day=1;day<=days;day++){
@@ -281,8 +293,8 @@ async function loadAdminTab(){
   } else if(activeAdminTab==="news"||activeAdminTab==="schedule"){
     const news=activeAdminTab==="news", table=news?"announcements":"schedules";
     const {data}=await db.from(table).select("*").order("created_at",{ascending:false});
-    root.innerHTML=`<h3>${news?"公告管理":"日程管理"}</h3><form id="content-add" class="admin-form"><input name="title" required placeholder="標題"><input name="${news?"publish_date":"start_date"}" type="date" ${news?"":"required"}><input name="${news?"category":"status"}" placeholder="${news?"分類":"狀態"}"><textarea name="${news?"body":"description"}" placeholder="內容"></textarea><button class="small-button">新增並發布</button></form>`+(data||[]).map(x=>`<div class="manage-row"><span>${esc(x.title)}</span><button class="small-button danger" data-delete-content="${x.id}">刪除</button></div>`).join("");
-    $("content-add").onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target);const row={title:f.get("title"),[news?"publish_date":"start_date"]:f.get(news?"publish_date":"start_date")||null,[news?"category":"status"]:f.get(news?"category":"status"),[news?"body":"description"]:f.get(news?"body":"description"),is_published:true};const {error}=await db.from(table).insert(row);if(error)alert(error.message);else{await loadAdminTab();await loadPublic();}};
+    root.innerHTML=`<h3>${news?"公告管理":"日程管理"}</h3>${news?"":'<p class="message">可設定單日或連續日期區間；結束日期可與開始日期相同。</p>'}<form id="content-add" class="admin-form"><input name="title" required placeholder="標題"><label>${news?"發布日期":"開始日期"}<input name="${news?"publish_date":"start_date"}" type="date" ${news?"":"required"}></label>${news?"":'<label>結束日期<input name="end_date" type="date" required></label>'}<input name="${news?"category":"status"}" placeholder="${news?"分類":"狀態"}"><textarea name="${news?"body":"description"}" placeholder="內容"></textarea><button class="small-button">新增並發布</button></form>`+(data||[]).map(x=>{const dateLabel=news?dateText(x.publish_date):`${dateText(x.start_date)}${x.end_date&&x.end_date!==x.start_date?` – ${dateText(x.end_date)}`:""}`;return `<div class="manage-row"><span>${esc(x.title)}<small class="schedule-admin-date">${esc(dateLabel)}</small></span><button class="small-button danger" data-delete-content="${x.id}">刪除</button></div>`;}).join("");
+    $("content-add").onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target);const start=f.get("start_date"),end=f.get("end_date");if(!news&&start&&end<start){alert("結束日期不能早於開始日期。");return;}const row={title:f.get("title"),[news?"publish_date":"start_date"]:f.get(news?"publish_date":"start_date")||null,...(!news?{end_date:end||null}:{}),[news?"category":"status"]:f.get(news?"category":"status"),[news?"body":"description"]:f.get(news?"body":"description"),is_published:true};const {error}=await db.from(table).insert(row);if(error)alert(error.message);else{await loadAdminTab();await loadPublic();}};
     root.querySelectorAll("[data-delete-content]").forEach(b=>b.onclick=async()=>{if(confirm("確定刪除？")){const {error}=await db.from(table).delete().eq("id",b.dataset.deleteContent);if(error)alert(error.message);else{await loadAdminTab();await loadPublic();}}});
   } else if(activeAdminTab==="contact"){
     const {data,error}=await db.from("site_settings").select("*").eq("id",1).maybeSingle();

@@ -110,3 +110,6 @@ footer{display:flex;justify-content:space-between;gap:15px;flex-wrap:wrap;paddin
  .sort-controls{gap:3px}
  .sort-controls .small-button{padding:7px 8px}
 }
+
+/* Schedule admin date range labels */
+.schedule-admin-date{display:block;margin-top:5px;color:var(--muted);font-size:10px}
