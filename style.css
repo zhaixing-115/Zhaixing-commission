@@ -113,3 +113,27 @@ footer{display:flex;justify-content:space-between;gap:15px;flex-wrap:wrap;paddin
 
 /* Schedule admin date range labels */
 .schedule-admin-date{display:block;margin-top:5px;color:var(--muted);font-size:10px}
+
+
+/* NEWSSTAND content editing and Markdown presentation */
+.inline-edit-form{width:100%;padding:14px;background:var(--paper);border:1px solid var(--line);margin:12px 0 16px}
+.inline-edit-form input,.inline-edit-form textarea{width:100%;min-width:0;padding:11px;border:1px solid var(--line);border-radius:0;background:#fffdf7;color:var(--ink);font:12px var(--body)}
+.inline-edit-form textarea{min-height:110px;resize:vertical}
+.inline-edit-form label{display:flex;flex-direction:column;gap:6px;font-size:11px;color:var(--ink)}
+.inline-check{display:flex!important;flex-direction:row!important;align-items:center;gap:8px!important}
+.inline-check input{width:auto;min-width:0}
+.rule-manage-row,.content-manage-row{align-items:flex-start;flex-wrap:wrap}
+.rule-manage-copy{flex:1 1 280px;min-width:0}
+.rule-manage-copy>.markdown-body{margin-top:8px}
+.content-manage-row>div:first-child{flex:1;min-width:180px}
+.markdown-body{font-size:inherit;line-height:1.85;overflow-wrap:anywhere}
+.markdown-body p{margin:7px 0;line-height:1.85}
+.markdown-body h1,.markdown-body h2,.markdown-body h3{font-family:var(--serif);color:var(--ink);line-height:1.35;margin:14px 0 7px}
+.markdown-body h1{font-size:1.45em}.markdown-body h2{font-size:1.25em}.markdown-body h3{font-size:1.1em}
+.markdown-body ul,.markdown-body ol{padding-left:1.5em;margin:8px 0}
+.markdown-body li{padding-left:3px;margin:3px 0}
+.markdown-body blockquote{margin:10px 0;padding:8px 13px;border-left:2px solid var(--green);background:var(--wash);color:var(--muted)}
+.markdown-body hr{border:0;border-top:1px solid var(--line);margin:13px 0}
+.markdown-body a{color:var(--green);text-decoration:underline;text-underline-offset:2px}
+.markdown-body code{padding:2px 5px;background:var(--wash);font-family:monospace;font-size:.92em}
+@media(max-width:800px){.price-manage-head{align-items:flex-start;flex-direction:column}.price-manage-head .sort-controls{flex-wrap:wrap}.inline-edit-form{grid-template-columns:1fr}.rule-manage-row .sort-controls,.content-manage-row .sort-controls{width:100%;flex-wrap:wrap}}
