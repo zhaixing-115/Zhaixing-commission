@@ -17,7 +17,8 @@ function formatCommissionOpenDateTime(value) {
   if(!value)return "未提供";
   const date=new Date(value);
   if(Number.isNaN(date.getTime()))return "時間格式錯誤";
-  return new Intl.DateTimeFormat("zh-TW",{timeZone:"Asia/Taipei",year:"numeric",month:"2-digit",day:"2-digit",hour:"numeric",minute:"2-digit",hourCycle:"h12"}).format(date);
+  const taipeiTime = new Intl.DateTimeFormat("zh-TW",{timeZone:"Asia/Taipei",year:"numeric",month:"2-digit",day:"2-digit",hour:"numeric",minute:"2-digit",hourCycle:"h12"}).format(date);
+  return `${taipeiTime}（台灣時間 UTC+8）`;
 }
 function renderMarkdownInline(value) {
   const links=[];
