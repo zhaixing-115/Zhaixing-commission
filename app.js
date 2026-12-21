@@ -54,6 +54,19 @@ function renderMarkdown(value) {
 function msg(id, text, kind="") { const el=$(id); if(el){el.textContent=text;el.className="message "+kind;} }
 function dateText(v) { return v ? new Date(v+"T00:00:00").toLocaleDateString("zh-TW") : "未設定"; }
 
+// Translate order and payment states for the member-facing order tracker.
+const orderStatusLabels = {
+  submitted:"已提交", reviewing:"審核中", accepted:"已接受", rejected:"已拒絕",
+  drafting:"繪製中", waiting_approval:"等待確認", finalizing:"完稿中",
+  delivered:"已交付", cancelled:"已取消"
+};
+const paymentStatusLabels = {
+  unconfirmed:"尚未確認", unpaid:"尚未付款", deposit_paid:"已付訂金",
+  paid:"已全額付款", refunded:"已退款"
+};
+function orderStatusText(value) { return orderStatusLabels[value] || value || "處理中"; }
+function paymentStatusText(value) { return paymentStatusLabels[value] || value || "尚未確認"; }
+
 function safeContactUrl(value, type="url") {
   const raw=String(value||"").trim();
   if(!raw)return "";
@@ -302,7 +315,7 @@ async function loadMyOrders(){
   if(!currentUser||!db)return;
   const {data,error}=await db.from("orders").select("*,progress_updates(*)").eq("user_id",currentUser.id).order("created_at",{ascending:false});
   if(error){$("my-orders").innerHTML='<p class="message error">無法載入訂單。</p>';return;}
-  $("my-orders").innerHTML=data.length?data.map(o=>`<article class="order-card"><div class="order-top"><b>${esc(o.order_no)}</b><span class="status-pill">${esc(o.status)}</span></div><h3>${esc(o.commission_type)}</h3><p>${esc(o.description)}</p><div class="order-meta">報價：${o.quoted_price==null?"尚未報價":"NT$ "+Number(o.quoted_price).toLocaleString("zh-TW")}　｜　付款：${esc(o.payment_status)}</div><div class="order-meta">預計交期：${dateText(o.deadline)}</div><div class="progress">${(o.progress_updates||[]).sort((a,b)=>new Date(b.created_at)-new Date(a.created_at)).map(u=>`<p><b>${esc(u.stage)}</b> · ${esc(u.note||"")}</p>`).join("")}</div></article>`).join(""):'<div class="empty">目前還沒有委託紀錄。</div>';
+  $("my-orders").innerHTML=data.length?data.map(o=>`<article class="order-card"><div class="order-top"><b>${esc(o.order_no)}</b><span class="status-pill">${esc(orderStatusText(o.status))}</span></div><h3>${esc(o.commission_type)}</h3><p>${esc(o.description)}</p><div class="order-meta">報價：${o.quoted_price==null?"尚未報價":"NT$ "+Number(o.quoted_price).toLocaleString("zh-TW")}　｜　付款：${esc(paymentStatusText(o.payment_status))}</div><div class="order-meta">預計交期：${dateText(o.deadline)}</div><div class="progress">${(o.progress_updates||[]).sort((a,b)=>new Date(b.created_at)-new Date(a.created_at)).map(u=>`<p><b>${esc(orderStatusText(u.stage))}</b> · ${esc(u.note||"")}</p>`).join("")}</div></article>`).join(""):'<div class="empty">目前還沒有委託紀錄。</div>';
 }
 
 document.querySelectorAll(".admin-tabs button").forEach(b=>b.onclick=async()=>{document.querySelectorAll(".admin-tabs button").forEach(x=>x.classList.remove("active"));b.classList.add("active");activeAdminTab=b.dataset.tab;await loadAdminTab();});
