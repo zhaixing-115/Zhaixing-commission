@@ -13,6 +13,12 @@ function formatDateTime(value) {
   if(Number.isNaN(date.getTime()))return "時間格式錯誤";
   return new Intl.DateTimeFormat("zh-TW",{timeZone:"Asia/Taipei",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"}).format(date);
 }
+function formatCommissionOpenDateTime(value) {
+  if(!value)return "未提供";
+  const date=new Date(value);
+  if(Number.isNaN(date.getTime()))return "時間格式錯誤";
+  return new Intl.DateTimeFormat("zh-TW",{timeZone:"Asia/Taipei",year:"numeric",month:"2-digit",day:"2-digit",hour:"numeric",minute:"2-digit",hourCycle:"h12"}).format(date);
+}
 function renderMarkdownInline(value) {
   const links=[];
   const withTokens=String(value||"").replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g,(_,label,url)=>{
@@ -173,7 +179,7 @@ async function getCommissionGate() {
 }
 function commissionGateText(gate) {
   if(gate.reason==="manual")return "目前暫停收件。";
-  if(gate.reason==="not-yet")return `委託尚未開放，預定於 ${formatDateTime(gate.settings.commission_open_at)} 開放。`;
+  if(gate.reason==="not-yet")return `委託尚未開放，預定於 ${formatCommissionOpenDateTime(gate.settings.commission_open_at)} 開放。`;
   if(gate.reason==="time-ended")return "本次委託收件時間已結束。";
   if(gate.reason==="full")return `本次委託已額滿（${gate.received}／${gate.limit} 張）。`;
   return gate.limit!==null&&gate.limit>0?`目前收件：${gate.received}／${gate.limit} 張。`:"目前開放委託。";
