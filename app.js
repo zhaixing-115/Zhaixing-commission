@@ -133,6 +133,58 @@ function renderScheduleCalendar() {
   });
 }
 
+function taipeiDateTimeInput(value) {
+  if(!value)return "";
+  const d=new Date(value); if(Number.isNaN(d.getTime()))return "";
+  const parts=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Taipei",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).formatToParts(d);
+  const get=t=>parts.find(x=>x.type===t)?.value||"";
+  return `${get("year")}-${get("month")}-${get("day")}T${get("hour")}:${get("minute")}`;
+}
+function inputDateTimeToIso(value) {
+  if(!value)return null;
+  // datetime-local is interpreted as Taiwan wall time, then converted to UTC.
+  return new Date(`${value}:00+08:00`).toISOString();
+}
+async function getCommissionGate() {
+  const {data:settings,error:settingsError}=await db.from("site_settings").select("commission_open_at,commission_close_at,commission_order_limit,commission_manual_closed,commission_received_count").eq("id",1).maybeSingle();
+  if(settingsError)throw settingsError;
+  const now=Date.now(), received=Number(settings?.commission_received_count)||0, limit=settings?.commission_order_limit==null?null:Number(settings.commission_order_limit);
+  const openAt=settings?.commission_open_at?new Date(settings.commission_open_at).getTime():null;
+  const closeAt=settings?.commission_close_at?new Date(settings.commission_close_at).getTime():null;
+  let reason="open";
+  if(settings?.commission_manual_closed)reason="manual";
+  else if(openAt!==null&&now<openAt)reason="not-yet";
+  else if(closeAt!==null&&now>=closeAt)reason="time-ended";
+  else if(limit!==null&&limit>0&&received>=limit)reason="full";
+  return {settings:settings||{},received,limit,openAt,closeAt,reason,isOpen:reason==="open"};
+}
+function commissionGateText(gate) {
+  if(gate.reason==="manual")return "目前暫停收件。";
+  if(gate.reason==="not-yet")return `委託尚未開放，預定於 ${formatDateTime(gate.settings.commission_open_at)} 開放。`;
+  if(gate.reason==="time-ended")return "本次委託收件時間已結束。";
+  if(gate.reason==="full")return `本次委託已額滿（${gate.received}／${gate.limit} 張）。`;
+  return gate.limit!==null&&gate.limit>0?`目前收件：${gate.received}／${gate.limit} 張。`:"目前開放委託。";
+}
+async function refreshCommissionGate() {
+  if(!db)return;
+  try {
+    const gate=await getCommissionGate();
+    const status=$("commission-status"); if(status)status.textContent=commissionGateText(gate);
+    const form=$("order-form"); if(form){
+      let banner=$("commission-gate-message");
+      if(!banner){banner=document.createElement("p");banner.id="commission-gate-message";banner.className="message";form.prepend(banner);}
+      banner.textContent=commissionGateText(gate); banner.className="message "+(gate.isOpen?"success":"error");
+      const submit=form.querySelector('button[type="submit"]'); if(submit){submit.disabled=!gate.isOpen;submit.setAttribute("aria-disabled",String(!gate.isOpen));}
+      form.querySelectorAll("input,select,textarea").forEach(el=>{el.disabled=!gate.isOpen;});
+    }
+    return gate;
+  } catch(error) {
+    const status=$("commission-status");if(status)status.textContent="委託狀態暫時無法確認";
+    const form=$("order-form");if(form){let banner=$("commission-gate-message");if(!banner){banner=document.createElement("p");banner.id="commission-gate-message";form.prepend(banner);}banner.className="message error";banner.textContent="目前無法確認收件狀態，請稍後再試。";const submit=form.querySelector('button[type="submit"]');if(submit)submit.disabled=true;}
+    console.error("Commission gate check failed",error);return null;
+  }
+}
+
 async function loadPublic() {
   if (!db) {
     $("price-list").innerHTML = '<div class="empty">完成 Supabase 設定後，價目表會從資料庫載入。</div>';
@@ -156,6 +208,7 @@ async function loadPublic() {
     document.title=(s.artist_name||"Commission")+"｜繪畫委託";
     renderContact(s);
   } else { renderContact({}); }
+  await refreshCommissionGate();
   const p=prices.data||[];
   $("price-list").innerHTML=p.length?p.map(x=>{
     const paths=Array.isArray(x.image_paths)?x.image_paths:[];
@@ -211,6 +264,8 @@ $("order-form").addEventListener("submit",async e=>{
   if(!db){msg("order-message","網站尚未完成資料庫設定。","error");return;}
   if(!currentUser){msg("order-message","請先登入會員，再送出委託單。","error");$("auth-modal").classList.remove("hidden");return;}
 
+  const gate=await refreshCommissionGate();
+  if(!gate||!gate.isOpen){msg("order-message",gate?commissionGateText(gate):"目前無法確認收件狀態，請稍後再試。","error");return;}
   if(submitButton){submitButton.disabled=true;submitButton.textContent="正在送出…";}
   if(message){message.setAttribute("role","status");message.setAttribute("aria-live","polite");}
   try {
@@ -223,17 +278,23 @@ $("order-form").addEventListener("submit",async e=>{
       extras:f.get("extras"),notes:f.get("notes"),status:"submitted",payment_status:"unconfirmed"
     };
     const {data,error}=await db.from("orders").insert(payload).select("order_no").single();
-    if(error){msg("order-message","送出失敗："+error.message,"error");return;}
+    if(error){
+      const closed=/COMMISSION_CLOSED|COMMISSION_FULL|COMMISSION_NOT_OPEN|COMMISSION_MANUAL_CLOSED/.test(error.message||"");
+      msg("order-message",closed?"本次委託已停止收件或達到收件上限，請重新整理頁面確認。":"送出失敗："+error.message,"error");
+      await refreshCommissionGate();return;
+    }
 
     form.reset();
     $("order-email").value=currentUser.email||"";
     msg("order-message","✓ 委託申請已成功送出！訂單編號：「"+data.order_no+"」。你可以前往會員中心查看訂單狀態與後續進度。","success");
     message?.scrollIntoView({behavior:"smooth",block:"center"});
     await loadMyOrders();
+    await refreshCommissionGate();
   } catch(error) {
     msg("order-message","送出時發生問題："+(error?.message||"請稍後再試。"),"error");
   } finally {
-    if(submitButton){submitButton.disabled=false;submitButton.innerHTML='送出委託申請 <span>→</span>';}
+    if(submitButton)submitButton.innerHTML='送出委託申請 <span>→</span>';
+    await refreshCommissionGate();
   }
 });
 
@@ -362,8 +423,8 @@ root.innerHTML=`<h3>所有委託（${data.length}）</h3>`+(data.map(o=>`<articl
     form.onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target);const row={id:1,contact_threads:f.get("contact_threads").trim(),contact_facebook:f.get("contact_facebook").trim(),contact_email:f.get("contact_email").trim(),contact_discord:f.get("contact_discord").trim()};const {error}=await db.from("site_settings").update(row).eq("id",1);alert(error?"儲存失敗："+error.message:"聯絡方式已儲存。");if(!error){await loadPublic();}};
   } else {
     const {data}=await db.from("site_settings").select("*").eq("id",1).single();
-    root.innerHTML=`<h3>網站設定</h3><form id="settings-form" class="admin-form"><label>繪師／工作室名稱<input name="artist_name" value="${esc(data?.artist_name||"")}"></label><label>首頁主標題<input name="hero_title" value="${esc(data?.hero_title||"把你的想像，")}"></label><label>首頁副標題<input name="hero_subtitle" value="${esc(data?.hero_subtitle||"交給我來描繪。")}"></label><label>簡介<textarea name="intro">${esc(data?.intro||"")}</textarea></label><label>委託狀態<input name="commission_status" value="${esc(data?.commission_status||"開放委託")}"></label><button class="small-button">儲存網站設定</button></form>`;
-    $("settings-form").onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target);const row=Object.fromEntries(f.entries());const {error}=await db.from("site_settings").update(row).eq("id",1);alert(error?error.message:"設定已儲存");await loadPublic();};
+    root.innerHTML=`<h3>網站設定</h3><form id="settings-form" class="admin-form"><label>繪師／工作室名稱<input name="artist_name" value="${esc(data?.artist_name||"")}"></label><label>首頁主標題<input name="hero_title" value="${esc(data?.hero_title||"把你的想像，")}"></label><label>首頁副標題<input name="hero_subtitle" value="${esc(data?.hero_subtitle||"交給我來描繪。")}"></label><label>簡介<textarea name="intro">${esc(data?.intro||"")}</textarea></label><label>委託狀態文字<input name="commission_status" value="${esc(data?.commission_status||"開放委託")}"></label><hr><h3>委託開放排程</h3><p class="message">時間皆以台灣時間（UTC+8）計算。日期留空代表不限制該項目。</p><label>開放時間<input name="commission_open_at" type="datetime-local" value="${esc(taipeiDateTimeInput(data?.commission_open_at))}"></label><label>關閉時間<input name="commission_close_at" type="datetime-local" value="${esc(taipeiDateTimeInput(data?.commission_close_at))}"></label><label>最多收件張數<input name="commission_order_limit" type="number" min="1" step="1" placeholder="留空代表不限張數" value="${data?.commission_order_limit==null?"":esc(data.commission_order_limit)}"></label><label>本次已收件張數<input name="commission_received_count" type="number" min="0" step="1" value="${Number(data?.commission_received_count)||0}"></label><p class="message">新一輪開放時，可將「本次已收件張數」重設為 0。刪除訂單不會自動扣回收件數。</p><label class="inline-check"><input type="checkbox" name="commission_manual_closed" ${data?.commission_manual_closed?"checked":""}> 手動暫停收件</label><p class="message">達到收件上限或關閉時間後，系統會自動停止新委託。修改時間或上限即可調整下一次開放。</p><button class="small-button">儲存網站設定</button></form>`;
+    $("settings-form").onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target);const open=f.get("commission_open_at"),close=f.get("commission_close_at"),limit=f.get("commission_order_limit");if(open&&close&&new Date(`${open}:00+08:00`)>=new Date(`${close}:00+08:00`)){alert("關閉時間必須晚於開放時間。");return;}if(limit&&(!Number.isInteger(Number(limit))||Number(limit)<1)){alert("收件上限請填寫大於 0 的整數。");return;}const received=f.get("commission_received_count");if(!Number.isInteger(Number(received))||Number(received)<0){alert("已收件張數請填寫 0 或正整數。");return;}const row={artist_name:f.get("artist_name"),hero_title:f.get("hero_title"),hero_subtitle:f.get("hero_subtitle"),intro:f.get("intro"),commission_status:f.get("commission_status"),commission_open_at:inputDateTimeToIso(open),commission_close_at:inputDateTimeToIso(close),commission_order_limit:limit?Number(limit):null,commission_received_count:Number(received),commission_manual_closed:f.has("commission_manual_closed")};const {error}=await db.from("site_settings").update(row).eq("id",1);alert(error?"儲存失敗："+error.message:"設定已儲存");if(!error){await loadPublic();await loadAdminTab();}};
   }
 }
 
